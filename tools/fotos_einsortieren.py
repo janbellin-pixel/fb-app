@@ -21,7 +21,8 @@ Schritte:
   auswahl  Den Plan auf ein Foto je Motiv eindampfen (Serien gleicher Motive, es bleibt das schärfste Bild; exakte Kopien –
            etwa zweimal hochgeladen als „IMG_0758 (1).HEIC“ – entfallen vorab, auch bei Videos, E67; --ohne-doppelte
            behält alles), Gesperrte (sperrliste.txt) ausnehmen, Alben unter der Mindestgröße ins Semester-Album legen
-           (Vorsilbe = Titel des Ordners; ein Album, das es in der Galerie schon gibt, nimmt auch wenige Fotos auf, E67);
+           (Vorsilbe = Titel des Ordners; ein Album, das es in der Galerie schon gibt, nimmt auch wenige Fotos auf, E67; ein
+           vorhandenes Album des Semesters geht vor, im Winter auch über den Jahreswechsel, E69);
            Videos bleiben bei ihrem Album (die App spielt sie ab, E62). HEIC-Fotos bekommen „.jpg“ als neuen Namen
            (--heic-behalten: nicht). Schreibt auswahl.csv und Bögen zum Sichten (sichtung_*.jpg: alles, was in die
            Galerie käme; serien_*.jpg: was entfällt).
@@ -856,6 +857,17 @@ def semester_album(schluessel, erster_tag):
     return f'{jahr}/{jahr}-10 {name}' if erster_tag.year == jahr else f'{jahr + 1}/{jahr + 1}-01 {name}'
 
 
+def semester_alben(schluessel, erster_tag):
+    """Mögliche Alben eines Semesters, das passende zum ersten Foto zuerst – ein Wintersemester kann im Start- oder im
+    Folgejahr liegen („2025/2025-10 …“ oder „2026/2026-01 Wintersemester 2025-26“, E69)"""
+    jahr, art = schluessel
+    alben = [semester_album(schluessel, erster_tag)]
+    if art == 'W':
+        name = f'Wintersemester {jahr}-{(jahr + 1) % 100:02d}'
+        alben += [f'{jahr}/{jahr}-10 {name}', f'{jahr + 1}/{jahr + 1}-01 {name}']
+    return list(dict.fromkeys(alben))
+
+
 def sperrliste_lesen(pfad):
     """Dateinamen, einer je Zeile (# Kommentar): genannte Fotos kommen samt ihrer Serie nicht in die Galerie"""
     if not pfad.exists():
@@ -1025,7 +1037,9 @@ def cmd_auswahl(args, cfg):
             je_semester[semester_von(e['tag'])].append(e)
     for schluessel, liste in je_semester.items():
         erster = min((e['tag'] for e in liste if e['status'] == 'bleibt'), default=min(e['tag'] for e in liste))
-        album = semester_album(schluessel, erster)
+        # ein vorhandenes Album des Semesters nimmt die Fotos auf, im Winter auch das aus dem anderen Jahresordner – statt ein
+        # zweites anzulegen (Fotos vom Januar 2026 ins vorhandene „2025/2025-10 Wintersemester 2025-26“, E69)
+        album = next((a for a in semester_alben(schluessel, erster) if schon_da(a)), semester_album(schluessel, erster))
         for e in liste:
             e['album'] = album
     # Vorsilbe: aus dem Plan (Unterordner, der im Album darüber aufgeht) oder der Titel eines zu kleinen Albums im Semester-Album
@@ -1246,10 +1260,11 @@ def cmd_move(args, cfg):
         if n:
             # Auswahl und Sperrliste (mit den Gründen) neben das Protokoll ins Archiv
             quelle = ', '.join(sorted(quellen)) or 'Upload'
-            shutil.copy2(auswahl_pfad, Path(cfg['archiv']) / f'Einsortiert {heute} – Auswahl {quelle}.csv')
+            # ein zweiter Lauf am selben Tag bekommt eigene Kopien („… (2).csv“) statt die des ersten zu überschreiben (E69)
+            shutil.copy2(auswahl_pfad, frei(os.path.join(cfg['archiv'], f'Einsortiert {heute} – Auswahl {quelle}.csv')))
             sperrliste = ablage / 'sperrliste.txt'
             if sperrliste.exists():
-                shutil.copy2(sperrliste, Path(cfg['archiv']) / f'Einsortiert {heute} – Sperrliste {quelle}.txt')
+                shutil.copy2(sperrliste, frei(os.path.join(cfg['archiv'], f'Einsortiert {heute} – Sperrliste {quelle}.txt')))
         # leere Quellordner entfernen, auch leer gewordene Hüllen darüber (nie den Upload-Ordner selbst)
         upload = os.path.normcase(os.path.normpath(cfg['upload']))
         for d in sorted(quellordner, key=len, reverse=True):
