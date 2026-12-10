@@ -598,6 +598,9 @@ async function run() {
   const { photoTitle } = await import('../js/views/galerie.js');
   const titel = ['Siegerehrung IMG_1234.jpg', 'Ankneipe 20050423_200000.jpg', 'Magazin 03.jpg', 'IMG_1234.jpg', '2026-06 Stiftungsfest.jpg', 'Reuter DSC_0012 (2).jpg', 'Kneipe 2.mp4', 'Tour Danzig IMG-20230525-WA0012.jpeg'].map(photoTitle);
   check(titel.join('|') === 'Siegerehrung|Ankneipe|Magazin 03||Stiftungsfest|Reuter|Kneipe 2|Tour Danzig', 'Bildunterschrift: Vorsilbe ohne Kameraname und Zeitstempel (E61), Kameranamen allein entfallen', titel.join('|'));
+  const zufall = ['35fc67f2-4a98-4906-afe2-ff9fce68e5f7.jpg', '6E4984CB-8416-40EE-A75D-6A6A5F49F84A.jpg', '441e9192e0053abf2babf7e666088708.mp4',
+    'AH-Vortrag und Feuerzangenbowle 467b0099-ea60-46db-8376-35f1058a551d.jpg', 'Café 2026.jpg', 'Fassade abc123.jpg'].map(photoTitle);
+  check(zufall.join('|') === '|||AH-Vortrag und Feuerzangenbowle|Café 2026|Fassade abc123', 'Bildunterschrift: Zufallsnamen aus Messengern (UUID, Prüfsumme) entfallen, auch hinter einer Vorsilbe; kurze Kennungen bleiben (E69)', zufall.join('|'));
   const aiAlt = albumInfo({ title: '1963', path: ['Chronik', '1907–1999'], photos: [{}, { kind: 'video' }] });
   const aiVid = albumInfo({ title: '2026-05 Fahrt', path: [], photos: [{ kind: 'video' }, { kind: 'video' }] });
   check(aiAlt.when === 'Chronik · 1963' && aiAlt.count === '1 Foto · 1 Video' && aiVid.count === '2 Videos', 'Zeitspannen-Ordner („1907–1999“) nicht als Zusatz; Fotos und Videos gezählt', JSON.stringify([aiAlt, aiVid]));

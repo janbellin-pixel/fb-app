@@ -30,13 +30,15 @@ export function albumInfo(album) {
 }
 
 const KAMERA = '(?:img|dsc[nf]?|dsci|pxl|p|im|mvimg|photo|bild|foto|wp|whatsapp image|screenshot)';
+// Zufallsnamen, wie Messenger und Telefone sie beim Weitergeben vergeben (E69): UUID („35fc67f2-4a98-…“) oder lange Prüfsumme
+const ZUFALL = '(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{20,})';
 
-/** Bildunterschrift aus dem Dateinamen: ohne Endung und Nummer; Kameranamen (IMG_2041, DSC01234, PXL_…) entfallen – auch
- * hinter einer Vorsilbe aus dem Einsortieren („Siegerehrung IMG_2041“ → „Siegerehrung“, E61) */
+/** Bildunterschrift aus dem Dateinamen: ohne Endung und Nummer; Kameranamen (IMG_2041, DSC01234, PXL_…) und Zufallsnamen
+ * (E69) entfallen – auch hinter einer Vorsilbe aus dem Einsortieren („Siegerehrung IMG_2041“ → „Siegerehrung“, E61) */
 export function photoTitle(name) {
   let base = String(name || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/\s+\(\d+\)$/, '').trim();
-  if (new RegExp(`^${KAMERA}[\\s_-]*\\d`, 'i').test(base) || /^[\d\s_.:()-]+$/.test(base)) return '';
-  base = base.replace(new RegExp(`\\s+(?:${KAMERA}[\\s_-]*\\d[\\d\\s_.:-]*(?:wa\\d+)?|\\d{6,}[\\d_.:-]*)$`, 'i'), '');
+  if (new RegExp(`^(?:${KAMERA}[\\s_-]*\\d|${ZUFALL}$)`, 'i').test(base) || /^[\d\s_.:()-]+$/.test(base)) return '';
+  base = base.replace(new RegExp(`\\s+(?:${KAMERA}[\\s_-]*\\d[\\d\\s_.:-]*(?:wa\\d+)?|\\d{6,}[\\d_.:-]*|${ZUFALL})$`, 'i'), '');
   // führende Nummer oder ein Datum („03 Vortragsabend“, „2026-06-27 Festkommers“) entfallen
   return base.replace(/^(?:\d{4}(?:-\d{2}){0,2}|\d+)[\s._-]+(?=\D)/, '');
 }
