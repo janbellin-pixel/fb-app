@@ -11,3 +11,4 @@ config_private.js
 # Fotos einsortieren (E59): lokale Pfade und Kalender-Adresse, Arbeitsordner
 tools/fotos_einsortieren.lokal.json
 tmp/
+tools/ds_grossdruck.lokal.json

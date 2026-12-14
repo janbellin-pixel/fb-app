@@ -497,6 +497,10 @@ await step('DS-Zeitung', async () => {
   welt.dateien.push({ id: 'ds-2026', name: '2026', mimeType: 'application/vnd.google-apps.folder', parents: ['ds-ordner'], createdTime: alt, modifiedTime: alt, owners: admin, properties: {}, domain: true });
   welt.dateien.push({ id: 'ds-alt', name: '2026-1 DS-Zeitung.pdf', mimeType: 'application/pdf', parents: ['ds-2026'], createdTime: alt, modifiedTime: alt, owners: admin, properties: {}, domain: true });
   welt.dateien.push({ id: 'ds-neu', name: '2026-2 DS-Zeitung.pdf', mimeType: 'application/pdf', parents: ['ds-2026'], createdTime: iso(Date.now()), modifiedTime: iso(Date.now()), owners: admin, properties: {}, domain: true });
+  // Fassung in großer Schrift (E70): neu abgelegt, aber keine neue Ausgabe – auch direkt unter „Große Schrift/<Stufe>“
+  welt.dateien.push({ id: 'ds-gs', name: 'Große Schrift', mimeType: 'application/vnd.google-apps.folder', parents: ['ds-ordner'], createdTime: alt, modifiedTime: alt, owners: admin, properties: {}, domain: true });
+  welt.dateien.push({ id: 'ds-gs-g', name: 'Größere Schrift', mimeType: 'application/vnd.google-apps.folder', parents: ['ds-gs'], createdTime: alt, modifiedTime: alt, owners: admin, properties: {}, domain: true });
+  welt.dateien.push({ id: 'ds-gs-neu', name: '2026-2 DS-Zeitung.pdf', mimeType: 'application/pdf', parents: ['ds-gs-g'], createdTime: iso(Date.now()), modifiedTime: iso(Date.now()), owners: admin, properties: {}, domain: true });
   const start = welt.anfragen.length;
   pushSenden();
   const m = await verschickt(start);

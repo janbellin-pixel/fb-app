@@ -190,6 +190,7 @@ export async function openReader(ctx, opts) {
         <a class="btn btn-on-dark btn-icon btn-sm" href="${opts.back}" data-back aria-label="Schließen">${icon('x')}</a>
         <h1 id="r-title">${opts.heading || ''}</h1>
         ${mitVorlesen ? html`<button class="btn btn-on-dark btn-icon btn-sm hidden" data-action="vorlesen" title="Vorlesen" aria-label="Vorlesen" aria-pressed="false">${icon('speaker')}</button>` : ''}
+        <button class="btn btn-on-dark btn-icon btn-sm hidden" data-action="schrift" title="Schriftgröße" aria-label="Schriftgröße" aria-pressed="false"><span class="aa" aria-hidden="true">Aa</span></button>
         <button class="btn btn-on-dark btn-icon btn-sm hidden" data-action="toc" title="Inhalt und Seiten" aria-label="Inhalt und Seiten">${icon('list')}</button>
         <button class="btn btn-on-dark btn-icon btn-sm" data-action="zoom" title="Seite vergrößern" aria-label="Seite vergrößern" disabled>${icon('zoom')}</button>
         <a class="btn btn-on-dark btn-icon btn-sm" id="r-open" target="_blank" rel="noopener" title="${openLabel}" aria-label="${openLabel}">${icon('download')}</a>
@@ -248,11 +249,18 @@ export async function openReader(ctx, opts) {
   keepAwake();
 
   let item;
+  let schrift = null; // Fassungen in großer Schrift (E70): { stufen: [{ key, label }], aktuell, waehle(key) }
   try {
     item = await opts.find();
     if (destroyed) return cleanup;
     el.querySelector('#r-title').textContent = opts.title(item);
     el.querySelector('#r-open').href = opts.openUrl(item);
+    schrift = opts.schrift?.(item) || null;
+    if (schrift) {
+      const knopf = el.querySelector('[data-action=schrift]');
+      knopf.classList.remove('hidden');
+      knopf.setAttribute('aria-pressed', String(schrift.aktuell !== schrift.stufen[0].key));
+    }
     prog.style.width = '15%';
     const image = !!opts.isImage?.(item);
     const [data] = await Promise.all([
@@ -473,8 +481,42 @@ export async function openReader(ctx, opts) {
   }
 
   function closeToc() {
-    el.querySelector('.reader-toc')?.remove();
-    el.querySelector('[data-action=toc]')?.focus();
+    const box = el.querySelector('.reader-toc');
+    box?.remove();
+    el.querySelector(box?.classList.contains('reader-schrift') ? '[data-action=schrift]' : '[data-action=toc]')?.focus();
+  }
+
+  /** Schriftgröße wählen (E70): Original oder eine neu gesetzte Fassung in großer Schrift */
+  function showSchrift() {
+    if (!schrift || el.querySelector('.reader-toc')) return;
+    const box = document.createElement('div');
+    box.className = 'reader-toc reader-schrift';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Schriftgröße');
+    setHtml(box, html`
+      <div class="reader-toc-head">
+        <h2>Schriftgröße</h2>
+        <button class="btn btn-on-dark btn-icon btn-sm" data-close aria-label="Schließen">${icon('x')}</button>
+      </div>
+      <div class="reader-toc-body">
+        <div class="schrift" role="radiogroup" aria-label="Schriftgröße">
+          ${schrift.stufen.map((s, i) => html`
+            <button type="button" class="schrift-btn" role="radio" aria-checked="${s.key === schrift.aktuell}" data-schrift="${s.key}">
+              <span class="aa" style="font-size:${[17, 24, 32][i] || 32}px" aria-hidden="true">Aa</span>
+              <span class="lbl">${s.label}</span>
+            </button>`)}
+        </div>
+        <p class="small">Die größeren Fassungen sind neu gesetzt: einspaltig, mit größeren Bildern und eigenem Inhaltsverzeichnis. Die Seitenzahlen weichen deshalb vom Original ab. Deine Wahl gilt auf diesem Gerät für alle Ausgaben.</p>
+      </div>`);
+    el.querySelector('.reader').appendChild(box);
+    box.querySelector('[data-close]').addEventListener('click', closeToc);
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-schrift]');
+      if (!b) return;
+      if (b.dataset.schrift === schrift.aktuell) closeToc();
+      else schrift.waehle(b.dataset.schrift);
+    });
+    (box.querySelector('[aria-checked=true]') || box.querySelector('[data-close]')).focus();
   }
 
   function showToc() {
@@ -564,6 +606,7 @@ export async function openReader(ctx, opts) {
     if (t.closest('[data-action=next]')) flip?.flipNext();
     else if (t.closest('[data-action=prev]')) flip?.flipPrev();
     else if (t.closest('[data-action=toc]')) showToc();
+    else if (t.closest('[data-action=schrift]')) showSchrift();
     else if (t.closest('[data-action=vorlesen]')) {
       if (liesIndex >= 0) vorlesenBeenden();
       else { leser.freischalten(); vorlesenAb(current()); }

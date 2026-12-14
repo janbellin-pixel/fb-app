@@ -30,7 +30,7 @@ import { hasScope, getAccessToken } from '../auth.js';
 import { buildRecord, consentRecipients, isConsentManager, pruefsumme, ja } from '../lib/datenschutz.js';
 import { prepareConsentSheet, syncConsentSheet, TABLE_TYPE } from '../lib/einwilligungsliste.js';
 import {
-  SHEETS, NEWS_SCHEMA, PROFILE_FIELDS, PROFILE_MAX, guessCategory, parseEventMeta, stripAppLink, issueFromFile, sortIssues, addressesFromRows, addressTab,
+  SHEETS, NEWS_SCHEMA, PROFILE_FIELDS, PROFILE_MAX, guessCategory, parseEventMeta, stripAppLink, issueFromFile, sortIssues, istGrossdruckOrdner, grossdruckZuordnen, addressesFromRows, addressTab,
   buildForum, newsFromRows, sortNews, sortMembers, isSongFile, songFromFile, sortSongs, sortAlbums, ZEITUNGEN,
 } from './common.js';
 import { htmlToText } from '../lib/text.js';
@@ -1328,10 +1328,16 @@ export class GoogleBackend {
     const folder = (config[z.ordner] || '').trim();
     if (!folder) throw notConfigured(z.name);
     // auch Jahresordner („2019“, „Archiv/2003“): bis zwei Ebenen tief
-    const { files } = await this.listFolderTree(folder, {
-      depth: 2, filter: "mimeType = 'application/pdf'", fields: drive.FILE_FIELDS, orderBy: 'name desc',
-    });
-    return sortIssues(files.map((f) => ({ ...issueFromFile(f), quelle })));
+    const opts = { depth: 2, filter: "mimeType = 'application/pdf'", fields: drive.FILE_FIELDS, orderBy: 'name desc' };
+    const { files, folders } = await this.listFolderTree(folder, opts);
+    // Fassungen in großer Schrift (E70) liegen im Unterordner „Große Schrift“: nicht in der Übersicht, aber an der Ausgabe
+    const gross = folders.find((f) => f.path.length === 1 && istGrossdruckOrdner(f.name));
+    const issues = sortIssues(files.filter((f) => !istGrossdruckOrdner(f.path?.[0])).map((f) => ({ ...issueFromFile(f), quelle })));
+    if (gross && issues.length) {
+      const fassungen = await this.listFolderTree(gross.id, opts).catch((e) => { console.warn('Fassungen in großer Schrift nicht geladen', e); return { files: [] }; });
+      grossdruckZuordnen(issues, fassungen.files, quelle);
+    }
+    return issues;
   }
 
   loadIssue(issue, onProgress) {

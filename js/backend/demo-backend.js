@@ -1,10 +1,10 @@
 // Demo-Modus: gleiche Schnittstelle wie GoogleBackend, Daten sind fiktiv.
 // Änderungen (Zusagen, Beiträge, Profil …) werden nur in diesem Browser gespeichert.
 import {
-  buildMembers, buildEvents, buildNews, buildForumData, buildChat, buildAddressRows, buildGallery, DEMO_ISSUES, DEMO_DS_ISSUES, DEMO_SONGS, DEMO_ME_EMAIL, DEMO_DOMAIN,
+  buildMembers, buildEvents, buildNews, buildForumData, buildChat, buildAddressRows, buildGallery, DEMO_ISSUES, DEMO_DS_ISSUES, DEMO_DS_GROSS, DEMO_SONGS, DEMO_ME_EMAIL, DEMO_DOMAIN,
 } from './demo-data.js';
 import {
-  addressesFromRows, buildForum, issueFromFile, sortIssues, sortMembers, sortNews, songFromFile, sortSongs, sortAlbums, PROFILE_FIELDS,
+  addressesFromRows, buildForum, issueFromFile, sortIssues, grossdruckZuordnen, sortMembers, sortNews, songFromFile, sortSongs, sortAlbums, PROFILE_FIELDS,
 } from './common.js';
 import { local } from '../lib/store.js';
 import { newId, calendarEventId, firstName } from '../lib/text.js';
@@ -446,7 +446,9 @@ export class DemoBackend {
   /* ---------------------------------------------------------- Zeitung */
   async listIssues(quelle = 'bundesbote') {
     await wait();
-    return sortIssues((quelle === 'ds' ? DEMO_DS_ISSUES : DEMO_ISSUES).map((f) => ({ ...issueFromFile(f), quelle })));
+    const issues = sortIssues((quelle === 'ds' ? DEMO_DS_ISSUES : DEMO_ISSUES).map((f) => ({ ...issueFromFile(f), quelle })));
+    // DS-Zeitung auch in großer Schrift (E70) – wie im Google-Modus nicht in der Liste, sondern an der Ausgabe
+    return quelle === 'ds' ? grossdruckZuordnen(issues, DEMO_DS_GROSS, quelle) : issues;
   }
 
   async loadIssue(issue) {

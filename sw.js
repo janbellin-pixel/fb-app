@@ -44,6 +44,7 @@ const CORE = [
   './js/lib/tastatur.js',
   './js/lib/text.js',
   './js/lib/vorlesen.js',
+  './js/lib/zeitungsschrift.js',
   './js/views/adressen.js',
   './js/views/anhang.js',
   './js/views/chat.js',

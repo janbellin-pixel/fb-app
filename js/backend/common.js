@@ -170,6 +170,39 @@ export const ZEITUNGEN = {
   ds: { ordner: 'dsZeitungOrdnerId', name: 'Der Ordner der DS-Zeitung', prefix: 'ds-zeitung' },
 };
 
+/**
+ * Fassungen in großer Schrift (E70): Unterordner „Große Schrift/<Stufe>/<Jahr>/<Dateiname wie das Original>“ im Ordner
+ * der Zeitung, erzeugt mit tools/ds_grossdruck.py. In der Übersicht erscheinen sie nicht; die Leseansicht bietet sie an.
+ */
+export const GROSSDRUCK = {
+  ordner: 'Große Schrift',
+  stufen: [
+    { key: 'gross', ordner: 'Größere Schrift', label: 'Größer' },
+    { key: 'ganzgross', ordner: 'Ganz große Schrift', label: 'Ganz groß' },
+  ],
+};
+const ordnerKey = (s) => norm(s).replace(/[^a-z]/g, '');
+export const istGrossdruckOrdner = (name) => ordnerKey(name) === ordnerKey(GROSSDRUCK.ordner);
+/** Stufe einer Datei nach ihrem Ordner („Größere Schrift/2026“ → 'gross'), sonst '' */
+export const grossdruckStufe = (path = []) => GROSSDRUCK.stufen.find((s) => (path || []).some((p) => ordnerKey(p) === ordnerKey(s.ordner)))?.key || '';
+
+/** Fassungen den Ausgaben zuordnen (issue.schrift = { gross, ganzgross }): gleiche Ausgabe nach Jahr und Nummer, sonst gleicher Dateiname */
+export function grossdruckZuordnen(issues, files, quelle) {
+  const key = (i) => (i.year && i.nr ? `${i.year}-${i.nr}-${i.tag || 0}` : `n:${String(i.name).toLowerCase()}`);
+  const by = new Map(issues.map((i) => [key(i), i]));
+  for (const f of files || []) {
+    const stufe = grossdruckStufe(f.path);
+    if (!stufe) continue;
+    const v = { ...issueFromFile(f), quelle, stufe };
+    const issue = by.get(key(v)) || issues.find((i) => String(i.name).toLowerCase() === String(v.name).toLowerCase());
+    if (!issue) continue;
+    const alt = issue.schrift?.[stufe];
+    if (alt && String(alt.modified) >= String(v.modified)) continue; // doppelt abgelegt: die neuere zählt
+    issue.schrift = { ...(issue.schrift || {}), [stufe]: v };
+  }
+  return issues;
+}
+
 const JAHR = '((?:19|20)\\d{2})';
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const MONAT_RE = /(?:^|[^a-zäöüß])(jan(?:uar)?|feb(?:ruar)?|mär(?:z)?|maerz|apr(?:il)?|mai|jun(?:i)?|jul(?:i)?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|dez(?:ember)?|frühjahr|frühling|fruehjahr|fruehling|sommer|herbst|winter)(?![a-zäöüß])/gi;

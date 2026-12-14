@@ -462,6 +462,14 @@ export const DEMO_DS_ISSUES = [
   { id: 'ds2026-1', name: '2026-1 DS-Zeitung.pdf', createdTime: '2026-03-20T10:00:00Z', modifiedTime: '2026-10-20T12:00:00Z', size: 57250, url: 'assets/demo/ds/2026-1 DS-Zeitung.pdf' },
 ];
 
+// Dieselben Beispielausgaben in großer Schrift (E70): Ordner wie in Google Drive „Große Schrift/<Stufe>/<Jahr>“
+export const DEMO_DS_GROSS = [
+  ['gross', 'Größere Schrift', 'ds2026-2', '2026-2 DS-Zeitung.pdf'], ['ganzgross', 'Ganz große Schrift', 'ds2026-2', '2026-2 DS-Zeitung.pdf'],
+  ['gross', 'Größere Schrift', 'ds2026-1', '2026-1 DS-Zeitung.pdf'], ['ganzgross', 'Ganz große Schrift', 'ds2026-1', '2026-1 DS-Zeitung.pdf'],
+].map(([stufe, ordner, id, name]) => ({
+  id: `${id}-${stufe}`, name, path: [ordner, '2026'], createdTime: '2026-10-21T10:00:00Z', modifiedTime: '2026-10-21T10:00:00Z', size: 60000, url: `assets/demo/ds/${stufe}/${name}`,
+}));
+
 /* ------------------------------------------------------------------ Liedermappe */
 // Fiktive Beispiellieder (tools/make_demo_lieder.py): Name wie in Google Drive, Unterordner = Rubrik
 const SONGS = [

@@ -59,6 +59,7 @@ Je nach Gruppe (z. B. Chordamen, Verkehrsgäste, Gäste) blendet die App einzeln
 ## Gut zu wissen
 
 - **Schrift zu klein?** Mehr › Schriftgröße › „Groß“ oder „Sehr groß“. **Lieber dunkel?** Mehr › Darstellung › „Dunkel“ – oder „Wie das System“, dann folgt die App deinem Handy.
+- **DS-Zeitung in großer Schrift:** In einer Ausgabe oben auf **„Aa“** tippen und „Größer“ oder „Ganz groß“ wählen – die Zeitung ist dann einspaltig neu gesetzt, mit größeren Bildern. Die Wahl bleibt für alle Ausgaben.
 - **Vorlesen lassen:** Im Bundesboten oder in der DS-Zeitung oben auf den Lautsprecher tippen – die App liest die Seite mit der Stimme deines Handys vor und blättert am Ende weiter. Unten kannst du anhalten und beenden.
 - **Mitteilungen bei Neuem:** Mehr › Einstellungen › „Push einschalten“ – dann meldet sich die App auch, wenn sie zu ist, sobald es neue News, Forumsbeiträge, Termine, einen neuen Bundesboten oder eine neue DS-Zeitung gibt oder dir jemand aus der App schreibt („Direktnachricht“, „Gruppennachricht“ – ohne Inhalt – oder „Bierjunge! Carl hat dir einen angehängt!“). Was du bekommen willst, wählst du dort aus. Auf dem iPhone geht das nur mit der App auf dem Home-Bildschirm. Was direkt in Google Chat geschrieben wird, meldet die App „Google Chat“.
 - **Abmelden oder Konto wechseln:** Mehr › oben **„Abmelden“**. Beim nächsten „Mit Google anmelden“ fragt Google, welches Konto du nehmen willst.

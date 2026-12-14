@@ -1,6 +1,7 @@
 """
 Erzeugt zwei Beispielausgaben der DS-Zeitung (Zeitung der Deutschen Sängerschaft) mit frei
-erfundenen Inhalten für den Demo-Modus der App (E38).
+erfundenen Inhalten für den Demo-Modus der App (E38) – jede auch in größerer und in ganz großer Schrift
+(E70, Unterordner gross/ und ganzgross/; einspaltig, Schrift × 1,4 bzw. × 2 wie tools/ds_grossdruck.py).
 
 Aufruf (im Projektordner):
     python tools/make_demo_ds.py
@@ -42,7 +43,19 @@ def register_fonts():
                                   italic="Raleway-Italic", boldItalic="Raleway-Bold")
 
 
-def styles():
+# Fassungen in großer Schrift (E70): Faktor für Schrift und Zeilenabstand
+GROSS = {"gross": 1.4, "ganzgross": 2.0}
+
+
+def styles(k=1.0):
+    st = _styles()
+    for s in st.values():
+        s.fontSize *= k
+        s.leading *= k
+    return st
+
+
+def _styles():
     hy = dict(hyphenationLang="de_DE", embeddedHyphenation=1, uriWasteReduce=0.3)
     return {
         "body": ParagraphStyle("body", fontName="Raleway", fontSize=9.6, leading=13.8,
@@ -187,8 +200,12 @@ def draw_back(c, doc, issue):
     c.restoreState()
 
 
-def build_issue(issue):
-    doc = BaseDocTemplate(str(OUT / issue["file"]), pagesize=A4,
+def build_issue(issue, stufe=None):
+    global S
+    S = styles(GROSS.get(stufe, 1.0))
+    ziel = OUT / stufe if stufe else OUT
+    ziel.mkdir(parents=True, exist_ok=True)
+    doc = BaseDocTemplate(str(ziel / issue["file"]), pagesize=A4,
                           title=f'DS-Zeitung {issue["ausgabe"]} – {issue["zeit"]} (Beispiel)',
                           author="Mitglieder-App (Beispiel)",
                           subject="Beispielausgabe der DS-Zeitung mit frei erfundenen Inhalten",
@@ -202,14 +219,14 @@ def build_issue(issue):
     back = Frame(M + 20 * mm, 60 * mm, W - 2 * M - 40 * mm, H - 120 * mm, id="back", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     doc.addPageTemplates([
         PageTemplate(id="cover", frames=[one], onPage=lambda c, d: draw_cover(c, issue)),
-        PageTemplate(id="two", frames=two, onPage=lambda c, d: draw_content(c, d, issue)),
+        PageTemplate(id="two", frames=[one] if stufe else two, onPage=lambda c, d: draw_content(c, d, issue)),
         PageTemplate(id="back", frames=[back], onPage=lambda c, d: draw_back(c, d, issue)),
     ])
     story = [Spacer(1, 1), NextPageTemplate("two"), PageBreak()]
-    story += issue["story"](colw)
+    story += issue["story"](W - 2 * M if stufe else colw)
     story += [NextPageTemplate("back"), PageBreak()] + impressum()
     doc.build(story)
-    print("PDF erzeugt:", issue["file"])
+    print("PDF erzeugt:", (stufe + "/" if stufe else "") + issue["file"])
 
 
 def impressum():
@@ -335,7 +352,8 @@ def main():
     register_fonts()
     S = styles()
     for issue in ISSUES:
-        build_issue(issue)
+        for stufe in (None, *GROSS):
+            build_issue(issue, stufe)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,8 @@ import { config } from '../config.js';
 import { issueCover } from './parts.js';
 import { openReader, openPdf, closePdf, drawPart, isSpread } from './reader.js';
 import * as ausgaben from '../lib/ausgaben.js';
+import { ORIGINAL, fassung, stufeFuer, stufenVon, waehle } from '../lib/zeitungsschrift.js';
+import { GROSSDRUCK } from '../backend/common.js';
 
 /** „Neu“ an einer Ausgabe, die auf diesem Gerät noch nicht geöffnet wurde (E68) */
 const neuBadge = (issue) => (ausgaben.istNeu(issue) ? html`<span class="badge badge-new">Neu</span>` : '');
@@ -152,13 +154,18 @@ async function leser(ctx, z) {
       if (!issue) throw Object.assign(new Error('Diese Ausgabe wurde nicht gefunden.'), { status: 404 });
       return issue;
     },
-    title: (issue) => [issue.title, issue.ausgabe].filter(Boolean).join(' · '),
-    openUrl: (issue) => b.issueOpenUrl(issue),
-    load: (issue, onProgress) => b.loadIssue(issue, onProgress),
-    // gelesen (E68) und Titelseite für das Archiv merken
+    title: (issue) => [issue.title, issue.ausgabe, GROSSDRUCK.stufen.find((s) => s.key === stufeFuer(issue))?.ordner].filter(Boolean).join(' · '),
+    // Fassung in großer Schrift (E70), wenn gewählt und für diese Ausgabe vorhanden – sonst das Original
+    openUrl: (issue) => b.issueOpenUrl(fassung(issue)),
+    load: (issue, onProgress) => b.loadIssue(fassung(issue), onProgress),
+    schrift: (issue) => {
+      const stufen = stufenVon(issue);
+      return stufen.length > 1 ? { stufen, aktuell: stufeFuer(issue), waehle: (stufe) => { waehle(stufe); app.refresh(); } } : null;
+    },
+    // gelesen (E68) und Titelseite für das Archiv merken (die Titelseite ist in allen Fassungen dieselbe)
     onOpen: (issue, src) => {
       ausgaben.gelesen(z.quelle, issue.id);
-      kv.get(coverKey(issue)).then((hit) => { if (!hit) renderCover(src.pdf, issue).catch(() => {}); });
+      if (stufeFuer(issue) === ORIGINAL) kv.get(coverKey(issue)).then((hit) => { if (!hit) renderCover(src.pdf, issue).catch(() => {}); });
     },
   });
 }

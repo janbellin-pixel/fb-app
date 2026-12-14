@@ -936,6 +936,15 @@ body.reader-open .topbar, body.reader-open .tabbar, body.reader-open .footer, bo
 .reader-speech .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reader-speech .btn { border-radius: 999px; flex: none; }
 .reader-bar [data-action="vorlesen"][aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #0f1f00; }
+/* Schriftgröße der Zeitung (E70): „Aa“ in der Leiste, Auswahl wie das Inhaltsverzeichnis über der Seite */
+.reader-bar [data-action="schrift"] .aa { font-weight: 700; font-size: .9375rem; line-height: 1; letter-spacing: -.02em; }
+.reader-bar [data-action="schrift"][aria-pressed="true"] { background: #fff; border-color: #fff; color: #111; }
+.reader-schrift .schrift { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1rem; }
+.reader-schrift .schrift-btn { min-height: 5.5rem; background: transparent; border-color: rgba(255, 255, 255, .35); color: #fff; }
+.reader-schrift .schrift-btn .lbl { color: #ddd; white-space: normal; text-align: center; }
+.reader-schrift .schrift-btn[aria-checked="true"] { background: #fff; border-color: #fff; color: #111; }
+.reader-schrift .schrift-btn[aria-checked="true"] .lbl { color: #111; }
+.reader-schrift p { color: #ccc; }
 .zoom-view { position: fixed; inset: 0; z-index: 70; background: #111; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
 .zoom-view img { display: block; width: 100%; max-width: 87.5rem; margin: 0 auto; background: #fff; }
 .zoom-view .close { position: fixed; top: calc(.625rem + var(--safe-t)); right: calc(.625rem + var(--safe-r)); z-index: 2; }

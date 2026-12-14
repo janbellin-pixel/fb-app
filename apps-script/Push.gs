@@ -488,7 +488,8 @@ function ausgaben_(ordner, seit, jetzt) {
   };
   const ORDNER = "mimeType = 'application/vnd.google-apps.folder' and trashed = false";
   const ids = function (liste) { return liste.map(function (f) { return f.id; }); };
-  const ebene1 = ids(inOrdnern([ordner], ORDNER));
+  // Fassungen in großer Schrift (E70, Unterordner „Große Schrift“) sind keine neuen Ausgaben
+  const ebene1 = ids(inOrdnern([ordner], ORDNER).filter(function (f) { return !/^gro(ß|ss)e\s+schrift$/i.test(String(f.name || '').trim()); }));
   const ebene2 = ebene1.length ? ids(inOrdnern(ebene1, ORDNER)) : [];
   const gefunden = {};
   inOrdnern([ordner].concat(ebene1, ebene2), "mimeType = 'application/pdf' and createdTime > '" + seit.toISOString() + "' and trashed = false")

@@ -145,6 +145,15 @@ async function run() {
   const ds1 = fake.addFile({ ...PW, name: '2026-2 DS-Zeitung.pdf', mimeType: 'application/pdf', parents: [res.dsZeitungOrdnerId], content: new TextEncoder().encode('%PDF-1.4 DS-Zeitung').buffer });
   fake.addFile({ ...PW, name: '2026-1 DS-Zeitung.pdf', mimeType: 'application/pdf', parents: [res.dsZeitungOrdnerId] });
   fake.addFile({ ...PW, name: 'Hinweise.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', parents: [res.dsZeitungOrdnerId] });
+  // Fassungen in großer Schrift (E70): „Große Schrift/<Stufe>/<Jahr>/<Name wie das Original>“; 2026-1 nur in einer Stufe, dazu eine lose Datei
+  const ORDNER_MIME = 'application/vnd.google-apps.folder';
+  const gsOrdner = fake.addFile({ ...PW, name: 'Große Schrift', mimeType: ORDNER_MIME, parents: [res.dsZeitungOrdnerId] });
+  const [gsG, gsX] = ['Größere Schrift', 'Ganz große Schrift'].map((name) => fake.addFile({ ...PW, name, mimeType: ORDNER_MIME, parents: [gsOrdner.id] }));
+  const [gsG26, gsX26] = [gsG, gsX].map((o) => fake.addFile({ ...PW, name: '2026', mimeType: ORDNER_MIME, parents: [o.id] }));
+  const dsGross = fake.addFile({ ...PW, name: '2026-2 DS-Zeitung.pdf', mimeType: 'application/pdf', parents: [gsG26.id], content: new TextEncoder().encode('%PDF-1.4 DS-Zeitung in größerer Schrift').buffer });
+  const dsGanz = fake.addFile({ ...PW, name: '2026-2 DS-Zeitung.pdf', mimeType: 'application/pdf', parents: [gsX26.id] });
+  fake.addFile({ ...PW, name: '2026-1 DS-Zeitung.pdf', mimeType: 'application/pdf', parents: [gsG26.id] });
+  fake.addFile({ ...PW, name: 'Entwurf.pdf', mimeType: 'application/pdf', parents: [gsOrdner.id] });
 
   /* ---------------------------------------------------------------- Schreibschutz */
   section('Schreibschutz: gemeinsame Daten bleiben unverändert');
@@ -164,6 +173,7 @@ async function run() {
   await blocked('Datei in die Liedermappe legen', fake, () => drive.createFile({ name: 'x.pdf', parents: [res.liedermappeOrdnerId] }));
   await blocked('DS-Zeitung umbenennen', fake, () => drive.updateFile(ds1.id, { name: 'Hack.pdf' }));
   await blocked('DS-Zeitung in den Papierkorb legen', fake, () => drive.trashFile(ds1.id));
+  await blocked('Fassung der DS-Zeitung in großer Schrift umbenennen', fake, () => drive.updateFile(dsGross.id, { name: 'Hack.pdf' }));
   await blocked('Datei in den Ordner der DS-Zeitung legen', fake, () => drive.createFile({ name: 'x.pdf', parents: [res.dsZeitungOrdnerId] }));
   await blocked('Liedermappe neu freigeben', fake, () => drive.addPermission(res.liedermappeOrdnerId, { type: 'anyone', role: 'reader' }));
   await blocked('Galerie-Ordner neu freigeben', fake, () => drive.addPermission(res.galerieOrdnerId, { type: 'anyone', role: 'writer' }));
@@ -501,6 +511,31 @@ async function run() {
   await step('loadIssue (DS-Zeitung erneut)', () => b.loadIssue(dsIssues[0]));
   check(fake.state.log.length === dsLog2, 'DS-Zeitung beim zweiten Mal vom Gerät (auch ohne Netz)');
   check(b.issueOpenUrl(dsIssues[0]).includes(ds1.id) && fake.state.writes.length === wDs, 'Link zum Öffnen in Google Drive; Lesen schreibt nichts');
+  // DS-Zeitung in großer Schrift (E70): nicht in der Übersicht, aber an der Ausgabe; Wahl je Gerät
+  const [dsA, dsB] = dsIssues || [];
+  check(dsA?.schrift?.gross?.id === dsGross.id && dsA?.schrift?.ganzgross?.id === dsGanz.id && !!dsB?.schrift?.gross && !dsB?.schrift?.ganzgross && dsA.schrift.gross.stufe === 'gross',
+    'große Schrift: Fassungen aus „Große Schrift › Stufe › Jahr“ hängen an ihrer Ausgabe; Übersicht unverändert (2 Ausgaben, lose Datei im Ordner zählt nicht)', JSON.stringify(dsIssues?.map((i) => [i.name, Object.keys(i.schrift || {})])));
+  const zs = await import('../js/lib/zeitungsschrift.js');
+  for (const k of ['fb.zeitung.schrift', 'fb.schrift']) localStorage.removeItem(k);
+  const wahl = [zs.gewaehlt()];
+  localStorage.setItem('fb.schrift', JSON.stringify('sehr-gross'));
+  wahl.push(zs.gewaehlt(), zs.stufeFuer(dsA), zs.stufeFuer(dsB), zs.stufeFuer({ id: 'x' }));
+  zs.waehle('normal');
+  wahl.push(zs.gewaehlt(), zs.fassung(dsA).id === dsA.id);
+  zs.waehle('gross');
+  zs.waehle('riesig');
+  wahl.push(zs.gewaehlt(), zs.fassung(dsA).id === dsGross.id, zs.stufenVon(dsA).map((s) => s.label).join('/'), zs.stufenVon(dsB).map((s) => s.key).join('/'), zs.stufenVon({ id: 'x' }).length);
+  check(wahl.join('|') === 'normal|ganzgross|ganzgross|gross|normal|normal|true|gross|true|Original/Größer/Ganz groß|normal/gross|1',
+    'große Schrift: Vorgabe nach der Schriftgröße der App, eigene Wahl geht vor; fehlt die Stufe, die nächstkleinere, sonst das Original; unbekannte Stufe ändert nichts', wahl.join('|'));
+  const grossBuf = await step('loadIssue (größere Schrift)', () => b.loadIssue(zs.fassung(dsA)));
+  check(new TextDecoder().decode(grossBuf || new ArrayBuffer(0)).includes('größerer Schrift') && b.issueOpenUrl(zs.fassung(dsA)).includes(dsGross.id) && fake.state.writes.length === wDs,
+    'große Schrift: gewählte Fassung geladen, Link zeigt auf sie; nichts geschrieben');
+  for (const k of ['fb.zeitung.schrift', 'fb.schrift']) localStorage.removeItem(k);
+  const { DemoBackend: DemoZ } = await import('../js/backend/demo-backend.js');
+  const demoDs = await new DemoZ().listIssues('ds');
+  const demoBb = await new DemoZ().listIssues();
+  check(demoDs.length === 2 && demoDs.every((i) => i.schrift?.gross?.url.includes('/gross/') && i.schrift?.ganzgross?.url.includes('/ganzgross/')) && demoBb.every((i) => !i.schrift),
+    'große Schrift im Demo-Modus: beide Beispielausgaben der DS-Zeitung in beiden Stufen, Bundesbote ohne', JSON.stringify(demoDs.map((i) => Object.keys(i.schrift || {}))));
   const dsSaved = config.dsZeitungOrdnerId;
   config.dsZeitungOrdnerId = '';
   const dsErr = await b.listIssues('ds').then(() => null, (e) => e);

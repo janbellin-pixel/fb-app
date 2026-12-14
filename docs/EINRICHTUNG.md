@@ -236,6 +236,16 @@ Die Deutsche Sängerschaft veröffentlicht die DS-Zeitung etwa viermal im Jahr a
 4. Oben die Funktion **„einrichten“** wählen, ▶ Ausführen, Berechtigungen bestätigen. Das legt den täglichen Auslöser an (Stunde: `stunde`, Standard 6 Uhr) und holt gleich, was im Ordner fehlt. Das Ausführungsprotokoll sagt, was es gefunden und abgelegt hat („3 Ausgabe(n) auf der Website, 1 neu abgelegt: 2026-2 DS-Zeitung.pdf“).
 5. Push dazu (E57): Mit dem aktuellen `Push.gs` meldet das Push-Skript jede neue Ausgabe im Ordner als eigenes Thema **„DS-Zeitung“** (Mehr › Einstellungen, seit E68 vorgewählt; ebenso der Bundesbote) – ohne weitere Einrichtung; bei älteren Installationen `Push.gs` neu einspielen.
 
+### B7. DS-Zeitung in großer Schrift (optional, E70)
+
+Die App bietet die DS-Zeitung in der Leseansicht auch in **größerer** und in **ganz großer Schrift** an (Knopf „Aa“). Diese Fassungen erzeugt ein Verantwortlicher am eigenen Rechner aus den Originalen; die App zeigt sie nur an.
+
+1. Einmalig: Python-Pakete `pypdfium2`, `pypdf`, `reportlab` und `pillow` installieren; die Schriften Gill Sans MT und Bodoni MT kommen mit Microsoft Office. In `tools/ds_grossdruck.lokal.json` den Ordner der DS-Zeitung eintragen, wie ihn Google Drive für den Desktop zeigt: `{ "ordner": "H:/Geteilte Ablagen/…/DS-Zeitung" }`.
+2. Nach jeder neuen Ausgabe: `python tools/ds_grossdruck.py alle --boegen <Ordner für die Durchsicht>`. Das Werkzeug setzt nur, was fehlt, und legt die Fassungen in den Unterordner **„Große Schrift“** (darin „Größere Schrift“ und „Ganz große Schrift“, je Jahr ein Ordner, Dateiname wie das Original).
+3. Das Werkzeug meldet je Fassung „Wortprüfung: nichts fehlt, nichts doppelt“. Die Übersichtsbögen kurz durchsehen (Reihenfolge der Artikel, Bilder). Meldet es „ACHTUNG“, die Fassung nicht liegen lassen (Datei löschen) und das Werkzeug anpassen.
+
+Den Ordner „Große Schrift“ nicht umbenennen und die Dateien nicht direkt in den Ordner der DS-Zeitung legen – sonst erscheinen sie als eigene Ausgaben in der Übersicht. Mit dem aktuellen `Push.gs` lösen sie keine Mitteilung aus; auch ältere Fassungen des Skripts sehen sie nicht, solange die Dateien wie oben in den Jahresordnern liegen.
+
 Bei jeder neuen Ausgabe bekommt das Konto des Skripts eine kurze E-Mail (`mail: false` schaltet sie ab). Prüfen jederzeit mit „pruefen“; abschalten mit „abschalten“ (die Dateien bleiben). Es ist das einzige Skript mit Schreibrecht in Drive (`drive`-Scope – es muss in einen fremd angelegten Ordner schreiben); die Mitglieder-App selbst bleibt nur lesend. Wird die Website umgebaut, steht im Protokoll nur „keine Ausgaben gefunden“, und der Ordner bleibt unverändert.
 
 ---

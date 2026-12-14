@@ -54,6 +54,7 @@ Es gibt **keinen Build-Schritt**: reines HTML, CSS und JavaScript (ES-Module). B
 | `apps-script/Einwilligungen.gs` | optional, läuft im Konto der Datenschutz-Verantwortlichen: sammelt die Einwilligungen stündlich in die Sammeltabelle |
 | `apps-script/Push.gs` (+ `Push.appsscript.json`) | optional, läuft im Konto eines Admins: alle 10 Minuten Push-Mitteilungen bei neuen News, Forumsbeiträgen, Terminen (E50) und Ausgaben von Bundesbote und DS-Zeitung (E57, E68), jede Minute „Direktnachricht“, „Gruppennachricht“ oder „Bierjunge!“ (mit Absender: „… hat dir einen angehängt!“) aus den Chat-Hinweisen (E51); nur Lese-Rechte |
 | `apps-script/DsZeitung.gs` (+ `DsZeitung.appsscript.json`) | optional, läuft im Konto eines Admins: holt täglich neue Ausgaben der DS-Zeitung von der Website der Deutschen Sängerschaft in den Drive-Ordner (E55); legt nur neue Dateien an, ändert und löscht nichts |
+| `tools/ds_grossdruck.py` | lokal für Verantwortliche: setzt jede Ausgabe der DS-Zeitung in größerer und in ganz großer Schrift neu (E70); die App zeigt die Fassungen aus dem Unterordner „Große Schrift“ in der Leseansicht zur Auswahl („Aa“) |
 | `tests/` | Nachbau der Google-APIs und automatische Tests |
 | `tools/` | Hilfsskripte (lokaler Server, Grafiken, Demo-Daten, Service-Worker-Liste, Anleitung mit QR-Code, Fotos aus dem Upload-Ordner in die Galerie einsortieren – E59) |
 
