@@ -43,6 +43,11 @@ const RULES = {
   zeitungOrdnerId: [driveId, 'eine Ordner-ID oder ""'],
   liedermappeOrdnerId: [driveId, 'eine Ordner-ID oder ""'],
   dsZeitungOrdnerId: [driveId, 'eine Ordner-ID oder ""'],
+  dsReader: [(v) => isObj(v) && Object.keys(v).every((k) => k.startsWith('_') || ['ausgaben', 'anleitungId'].includes(k))
+    && (v.anleitungId === undefined || driveId(v.anleitungId))
+    && (v.ausgaben === undefined || (Array.isArray(v.ausgaben) && v.ausgaben.length <= 40 && v.ausgaben.every((a) => isObj(a) && isStr(a.ausgabe) && !!a.ausgabe.trim() && a.ausgabe.length <= 40
+      && isStr(a.url) && /^https:\/\/\S+$/.test(a.url) && (a.passwort === undefined || (isStr(a.passwort) && a.passwort.length <= 100))))),
+  '{ "ausgaben": [{ "ausgabe": "2026-2", "url": "https://…", "passwort": "…" (optional) }], "anleitungId": "Drive-ID der Anleitung" oder "" }'],
   galerieOrdnerId: [driveId, 'eine Ordner-ID oder ""'],
   galerieUploadOrdnerId: [driveId, 'eine Ordner-ID oder ""'],
   chat: [(v) => isObj(v) && (v.aktiv === undefined || isBool(v.aktiv)) && (v.newsRaum === undefined || v.newsRaum === '' || /^spaces\/[\w-]+$/.test(v.newsRaum)),

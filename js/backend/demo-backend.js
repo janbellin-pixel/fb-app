@@ -1,7 +1,7 @@
 // Demo-Modus: gleiche Schnittstelle wie GoogleBackend, Daten sind fiktiv.
 // Änderungen (Zusagen, Beiträge, Profil …) werden nur in diesem Browser gespeichert.
 import {
-  buildMembers, buildEvents, buildNews, buildForumData, buildChat, buildAddressRows, buildGallery, DEMO_ISSUES, DEMO_DS_ISSUES, DEMO_DS_GROSS, DEMO_SONGS, DEMO_ME_EMAIL, DEMO_DOMAIN,
+  buildMembers, buildEvents, buildNews, buildForumData, buildChat, buildAddressRows, buildGallery, DEMO_ISSUES, DEMO_DS_ISSUES, DEMO_DS_GROSS, DEMO_DS_READER, DEMO_SONGS, DEMO_ME_EMAIL, DEMO_DOMAIN,
 } from './demo-data.js';
 import {
   addressesFromRows, buildForum, issueFromFile, sortIssues, grossdruckZuordnen, sortMembers, sortNews, songFromFile, sortSongs, sortAlbums, PROFILE_FIELDS,
@@ -337,6 +337,11 @@ export class DemoBackend {
   async trashOwnAnhaenge() {}
 
   async loadAnhang(a) {
+    if (a.id === DEMO_DS_READER.anleitung.id) {
+      const res = await fetch(DEMO_DS_READER.anleitung.url);
+      if (!res.ok) throw new Error('Die Anleitung konnte nicht geladen werden');
+      return res.arrayBuffer();
+    }
     const f = this.anhangBlobs?.get(a.id);
     if (!f) throw new Error('In der Demo sind Anhänge nur in der Sitzung da, in der sie angehängt wurden.');
     return f.arrayBuffer();
@@ -347,8 +352,14 @@ export class DemoBackend {
     return f ? URL.createObjectURL(f) : '';
   }
 
-  anhangOpenUrl() {
-    return '';
+  anhangOpenUrl(a) {
+    return a?.id === DEMO_DS_READER.anleitung.id ? DEMO_DS_READER.anleitung.url : '';
+  }
+
+  /** Online-Reader der Deutschen Sängerschaft (E71) – erfundene Angaben */
+  dsOnlineReader() {
+    const { id, name, mime } = DEMO_DS_READER.anleitung;
+    return { ausgaben: DEMO_DS_READER.ausgaben.map((a) => ({ ...a })), anleitung: { id, name, mime } };
   }
 
   /* ---------------------------------------------------------- Forum */

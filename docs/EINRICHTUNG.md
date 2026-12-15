@@ -236,6 +236,8 @@ Die Deutsche Sängerschaft veröffentlicht die DS-Zeitung etwa viermal im Jahr a
 4. Oben die Funktion **„einrichten“** wählen, ▶ Ausführen, Berechtigungen bestätigen. Das legt den täglichen Auslöser an (Stunde: `stunde`, Standard 6 Uhr) und holt gleich, was im Ordner fehlt. Das Ausführungsprotokoll sagt, was es gefunden und abgelegt hat („3 Ausgabe(n) auf der Website, 1 neu abgelegt: 2026-2 DS-Zeitung.pdf“).
 5. Push dazu (E57): Mit dem aktuellen `Push.gs` meldet das Push-Skript jede neue Ausgabe im Ordner als eigenes Thema **„DS-Zeitung“** (Mehr › Einstellungen, seit E68 vorgewählt; ebenso der Bundesbote) – ohne weitere Einrichtung; bei älteren Installationen `Push.gs` neu einspielen.
 
+Bei jeder neuen Ausgabe bekommt das Konto des Skripts eine kurze E-Mail (`mail: false` schaltet sie ab). Prüfen jederzeit mit „pruefen“; abschalten mit „abschalten“ (die Dateien bleiben). Es ist das einzige Skript mit Schreibrecht in Drive (`drive`-Scope – es muss in einen fremd angelegten Ordner schreiben); die Mitglieder-App selbst bleibt nur lesend. Wird die Website umgebaut, steht im Protokoll nur „keine Ausgaben gefunden“, und der Ordner bleibt unverändert.
+
 ### B7. DS-Zeitung in großer Schrift (optional, E70)
 
 Die App bietet die DS-Zeitung in der Leseansicht auch in **größerer** und in **ganz großer Schrift** an (Knopf „Aa“). Diese Fassungen erzeugt ein Verantwortlicher am eigenen Rechner aus den Originalen; die App zeigt sie nur an.
@@ -246,7 +248,25 @@ Die App bietet die DS-Zeitung in der Leseansicht auch in **größerer** und in *
 
 Den Ordner „Große Schrift“ nicht umbenennen und die Dateien nicht direkt in den Ordner der DS-Zeitung legen – sonst erscheinen sie als eigene Ausgaben in der Übersicht. Mit dem aktuellen `Push.gs` lösen sie keine Mitteilung aus; auch ältere Fassungen des Skripts sehen sie nicht, solange die Dateien wie oben in den Jahresordnern liegen.
 
-Bei jeder neuen Ausgabe bekommt das Konto des Skripts eine kurze E-Mail (`mail: false` schaltet sie ab). Prüfen jederzeit mit „pruefen“; abschalten mit „abschalten“ (die Dateien bleiben). Es ist das einzige Skript mit Schreibrecht in Drive (`drive`-Scope – es muss in einen fremd angelegten Ordner schreiben); die Mitglieder-App selbst bleibt nur lesend. Wird die Website umgebaut, steht im Protokoll nur „keine Ausgaben gefunden“, und der Ordner bleibt unverändert.
+
+### B8. Online-Reader der Deutschen Sängerschaft (optional, E71)
+
+Die Deutsche Sängerschaft zeigt die DS-Zeitung auch in einem eigenen Reader im Internet; je Ausgabe gibt es einen Link und ein Passwort (sie kommen über den Altherrenverband). Die App zeigt beides auf der Seite **DS-Zeitung** in der Karte „Online-Reader der Deutschen Sängerschaft“: Der Knopf **„Im DS-Reader öffnen“** öffnet den Reader außerhalb der App und schickt das Passwort gleich mit; es steht außerdem daneben und liegt nach dem Tipp in der Zwischenablage.
+
+In der privaten Konfiguration (`config_private.json`) eintragen:
+
+```json
+"dsReader": {
+  "ausgaben": [
+    { "ausgabe": "2027-1", "url": "https://…", "passwort": "…" }
+  ],
+  "anleitungId": "Drive-ID der Anleitung (PDF) oder \"\""
+}
+```
+
+- `ausgabe` wie im Dateinamen (`Jahr-Nummer`), `url` nur mit `https://`, `passwort` kann fehlen (dann ein gewöhnlicher Link). Die neueste Ausgabe steht oben. Für eine neue Ausgabe einen Eintrag ergänzen.
+- `anleitungId`: eine PDF, die Mitglieder lesen dürfen – z. B. die Seiten der DS-Zeitung, die den Reader erklären. Sie öffnet in der Leseansicht der App. Die Datei **nicht** in den Ordner der DS-Zeitung legen (dort gälte sie als Ausgabe).
+- Links und Passwörter gehören nur in die private Konfiguration, nie ins Repository. Ohne `dsReader` bleibt die Karte ausgeblendet.
 
 ---
 

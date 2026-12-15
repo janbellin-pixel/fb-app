@@ -31,6 +31,9 @@ const DEFAULTS = {
   liedermappeOrdnerId: '',
   // Ordner mit den PDF-Ausgaben der DS-Zeitung (Zeitung der Deutschen Sängerschaft); leer = ausgeblendet
   dsZeitungOrdnerId: '',
+  // Online-Reader der Deutschen Sängerschaft (E71): je Ausgabe Link und Passwort, dazu die Drive-ID der Anleitung (PDF)
+  // z. B. { ausgaben: [{ ausgabe: '2026-2', url: 'https://…', passwort: '…' }], anleitungId: '…' }; leer = ausgeblendet
+  dsReader: { ausgaben: [], anleitungId: '' },
   galerieOrdnerId: '',
   // Ordner, in den alle Mitglieder Fotos hochladen dürfen (in Drive für sie bearbeitbar freigegeben); die Galerie verlinkt ihn (E46)
   galerieUploadOrdnerId: '',
@@ -216,6 +219,27 @@ export function extraLinks() {
       return null;
     }
   }).filter(Boolean);
+}
+
+/**
+ * Online-Reader der Deutschen Sängerschaft (E71): Ausgaben mit Link (nur https) und Passwort, neueste zuerst,
+ * dazu die Anleitung als Drive-Datei. Ohne gültigen Eintrag null – die Karte bleibt dann ausgeblendet.
+ */
+export function dsReaderInfo(r = config.dsReader) {
+  const ausgaben = (Array.isArray(r?.ausgaben) ? r.ausgaben : []).map((a) => {
+    const ausgabe = String(a?.ausgabe || '').trim();
+    try {
+      const u = new URL(String(a?.url || '').trim());
+      if (!ausgabe || u.protocol !== 'https:') return null;
+      const m = /^(\d{4})-(\d{1,2})$/.exec(ausgabe);
+      return { ausgabe, label: m ? `Ausgabe ${Number(m[2])}/${m[1]}` : ausgabe, url: u.href, host: u.hostname, passwort: String(a?.passwort || '') };
+    } catch {
+      return null;
+    }
+  }).filter(Boolean).sort((a, b) => b.ausgabe.localeCompare(a.ausgabe, 'de', { numeric: true }));
+  const id = String(r?.anleitungId || '').trim();
+  const anleitung = /^[\w-]{10,}$/.test(id) ? { id, name: 'DS-Zeitung digital – Anleitung', mime: 'application/pdf' } : null;
+  return ausgaben.length || anleitung ? { ausgaben, anleitung } : null;
 }
 
 export function categoryInfo(name) {

@@ -3,12 +3,16 @@ Erzeugt zwei Beispielausgaben der DS-Zeitung (Zeitung der Deutschen Sängerschaf
 erfundenen Inhalten für den Demo-Modus der App (E38) – jede auch in größerer und in ganz großer Schrift
 (E70, Unterordner gross/ und ganzgross/; einspaltig, Schrift × 1,4 bzw. × 2 wie tools/ds_grossdruck.py).
 
+Dazu eine erfundene Anleitung zum Online-Reader (E71, „Anleitung Online-Reader.pdf“).
+
 Aufruf (im Projektordner):
-    python tools/make_demo_ds.py
+    python tools/make_demo_ds.py              alles
+    python tools/make_demo_ds.py anleitung    nur die Anleitung zum Online-Reader
 
 Benötigt: reportlab, pyphen (Silbentrennung) und die Schriften in tools/out/fonts
 (siehe tools/make_demo_pdfs.py).
 """
+import sys
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -346,14 +350,46 @@ ISSUES = [
 ]
 
 
+def build_anleitung():
+    """Erfundene Anleitung zum Online-Reader (E71) – in der Demo steht sie für den Ausschnitt aus der DS-Zeitung"""
+    global S
+    S = styles(1.25)
+    name = "Anleitung Online-Reader.pdf"
+    doc = BaseDocTemplate(str(OUT / name), pagesize=A4, title="DS-Zeitung digital – Anleitung (Beispiel)",
+                          author="Mitglieder-App (Beispiel)", subject="Erfundene Anleitung für den Demo-Modus",
+                          leftMargin=M, rightMargin=M, topMargin=22 * mm, bottomMargin=22 * mm)
+    one = Frame(M, 20 * mm, W - 2 * M, H - 42 * mm, id="one", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
+    issue = {"ausgabe": "Anleitung", "zeit": "Online-Reader"}
+    doc.addPageTemplates([PageTemplate(id="one", frames=[one], onPage=lambda c, d: draw_content(c, d, issue))])
+    story = article("DS-Zeitung digital", "So liest du die Zeitung im Online-Reader",
+                    "Diese Anleitung ist ein Beispiel für den Demo-Modus. Link und Passwort sind erfunden.")
+    story += paras(
+        "<b>1. Öffnen:</b> Zu jeder Ausgabe gibt es einen Link und ein Passwort. Tippe auf den Link, gib das Passwort ein "
+        "und bestätige – die Zeitung öffnet sich im Browser, ohne dass du etwas installieren musst.",
+        "<b>2. Blättern:</b> Ein Tipp auf den Rand der Seite blättert weiter oder zurück. Die Pfeile am oberen Rand "
+        "springen zur ersten, vorigen, nächsten und letzten Seite.",
+        "<b>3. Inhaltsverzeichnis:</b> Das Listen-Symbol zeigt alle Artikel. Ein Tipp auf einen Titel springt dorthin.",
+        "<b>4. Herunterladen und Drucken:</b> Das Symbol mit dem Pfeil nach unten lädt die Ausgabe als PDF. "
+        "Du findest sie danach meist im Ordner „Downloads“.",
+        "<b>5. Vergrößern und Suchen:</b> Die Lupe mit dem Plus vergrößert die Seite schrittweise, "
+        "die leere Lupe durchsucht den Text der Ausgabe.")
+    story.append(info_box("Aufs Handy legen", [
+        "Öffne die Ausgabe im Browser und wähle im Menü des Browsers „Zum Startbildschirm hinzufügen“. "
+        "Dann liegt die Zeitung wie eine App auf deinem Handy."]))
+    doc.build(story)
+    print("PDF erzeugt:", name)
+
+
 def main():
     global S
     OUT.mkdir(parents=True, exist_ok=True)
     register_fonts()
-    S = styles()
-    for issue in ISSUES:
-        for stufe in (None, *GROSS):
-            build_issue(issue, stufe)
+    if "anleitung" not in sys.argv[1:]:
+        S = styles()
+        for issue in ISSUES:
+            for stufe in (None, *GROSS):
+                build_issue(issue, stufe)
+    build_anleitung()
 
 
 if __name__ == "__main__":

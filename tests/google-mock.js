@@ -544,6 +544,28 @@ async function run() {
   const { hasDsZeitung } = await import('../js/config.js');
   check(dsErr?.code === 'not_configured' && dsErr.message.includes('DS-Zeitung') && !hasDsZeitung(), 'ohne Ordner: DS-Zeitung ausgeblendet, verständliche Meldung', dsErr?.message);
   config.dsZeitungOrdnerId = dsSaved;
+  // Online-Reader der Deutschen Sängerschaft (E71): Links und Passwörter nur aus der privaten Konfiguration
+  const dsRKf = await import('../js/lib/konfiguration.js');
+  const dsROk = dsRKf.validatePrivateConfig({ admins: [me.email], dsReader: { ausgaben: [{ ausgabe: '2026-2', url: 'https://reader.beispiel.de/a.html', passwort: 'Geheim-1' }, { ausgabe: '2027-1', url: 'https://reader.beispiel.de/b.html' }], anleitungId: '1AnLeItUnG0123456789' } }, { owner: me.email });
+  const dsRBad = [{ ausgaben: [{ ausgabe: '2026-2', url: 'http://unsicher.de/a.html' }] }, { ausgaben: [{ url: 'https://x.de/' }] }, { anleitungId: 'a b' }, { ausgaben: 'x' }, { unbekannt: 1 }]
+    .map((d) => dsRKf.validatePrivateConfig({ admins: [me.email], dsReader: d }, { owner: me.email }).errors.length);
+  check(!dsROk.errors.length && dsROk.values.dsReader.ausgaben.length === 2 && dsRBad.every((n) => n === 1),
+    'Online-Reader: Einstellung „dsReader“ geprüft (nur https, Ausgabe nötig, Drive-ID, keine fremden Schlüssel)', JSON.stringify([dsROk.errors, dsRBad]));
+  const dsRSaved = config.dsReader;
+  const dsRW = fake.state.writes.length;
+  config.dsReader = dsROk.values.dsReader;
+  const dsR1 = b.dsOnlineReader();
+  config.dsReader = { ausgaben: [{ ausgabe: 'x', url: 'javascript:alert(1)' }, { ausgabe: '', url: 'https://x.de/' }], anleitungId: '' };
+  const dsR2 = b.dsOnlineReader();
+  config.dsReader = { ausgaben: [], anleitungId: '' };
+  const dsR3 = b.dsOnlineReader();
+  config.dsReader = dsRSaved;
+  check(dsR1?.ausgaben.map((x) => x.ausgabe).join() === '2027-1,2026-2' && dsR1.ausgaben[1].label === 'Ausgabe 2/2026' && dsR1.ausgaben[1].passwort === 'Geheim-1' && dsR1.ausgaben[0].passwort === ''
+    && dsR1.ausgaben[0].host === 'reader.beispiel.de' && dsR1.anleitung?.id === '1AnLeItUnG0123456789' && dsR2 === null && dsR3 === null && fake.state.writes.length === dsRW,
+  'Online-Reader: neueste Ausgabe zuerst, Passwort und Anleitung aus der Konfiguration; unsichere oder leere Einträge und leere Einstellung = ausgeblendet; nichts geschrieben', JSON.stringify([dsR1, dsR2, dsR3]));
+  const demoR = new DemoZ().dsOnlineReader();
+  check(demoR.ausgaben.length === 1 && /example\.org$/.test(demoR.ausgaben[0].host) && /\.pdf$/.test(new DemoZ().anhangOpenUrl(demoR.anleitung)) && new DemoZ().anhangOpenUrl({ id: 'x' }) === '',
+    'Online-Reader im Demo-Modus: erfundener Link (example.org) und Beispiel-Anleitung');
   // Reihenfolge allein nach dem Dateinamen (E39): die zuletzt hochgeladene Datei ist nicht automatisch die neueste Ausgabe
   const zc = await import('../js/backend/common.js');
   const order = (...names) => zc.sortIssues(names.map((name, i) => zc.issueFromFile({ id: `t${i}`, name: `${name}.pdf`, createdTime: `2026-10-1${i}T10:00:00Z` })))

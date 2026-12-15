@@ -18,7 +18,7 @@
 //   Chat-Hinweise      → eigene Datei im eigenen Drive (wem man zuletzt aus der App geschrieben hat, ohne Inhalt),
 //                        nur für das Konto des Push-Skripts lesbar (E51)
 // Der Schreibschutz (google/guard.js) erzwingt das für jede einzelne Anfrage.
-import { config, isAdminEmail, isNewsAuthorEmail } from '../config.js';
+import { config, isAdminEmail, isNewsAuthorEmail, dsReaderInfo } from '../config.js';
 import * as cal from '../google/calendar.js';
 import * as sheets from '../google/sheets.js';
 import * as drive from '../google/drive.js';
@@ -1168,6 +1168,11 @@ export class GoogleBackend {
   /** Inhalt eines Anhangs über die Schnittstelle (Mitglieder sind in der App angemeldet, nicht unbedingt bei Drive) */
   loadAnhang(a) {
     return drive.download(a.id);
+  }
+
+  /** Online-Reader der Deutschen Sängerschaft (E71): Links, Passwörter und Anleitung aus der privaten Konfiguration */
+  dsOnlineReader() {
+    return dsReaderInfo();
   }
 
   /** Adresse zum Speichern auf dem Gerät (Blob-URL, je Sitzung gemerkt) */

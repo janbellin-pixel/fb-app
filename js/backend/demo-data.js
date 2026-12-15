@@ -470,6 +470,12 @@ export const DEMO_DS_GROSS = [
   id: `${id}-${stufe}`, name, path: [ordner, '2026'], createdTime: '2026-10-21T10:00:00Z', modifiedTime: '2026-10-21T10:00:00Z', size: 60000, url: `assets/demo/ds/${stufe}/${name}`,
 }));
 
+// Online-Reader der Deutschen Sängerschaft (E71): erfundener Link und erfundenes Passwort; die Demo öffnet nichts
+export const DEMO_DS_READER = {
+  ausgaben: [{ ausgabe: '2026-2', label: 'Ausgabe 2/2026', url: 'https://reader.example.org/ds-2026-2.html', host: 'reader.example.org', passwort: 'Beispiel-2026-2' }],
+  anleitung: { id: 'demo-ds-anleitung', name: 'DS-Zeitung digital – Anleitung', mime: 'application/pdf', url: 'assets/demo/ds/Anleitung Online-Reader.pdf' },
+};
+
 /* ------------------------------------------------------------------ Liedermappe */
 // Fiktive Beispiellieder (tools/make_demo_lieder.py): Name wie in Google Drive, Unterordner = Rubrik
 const SONGS = [

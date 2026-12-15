@@ -14,6 +14,7 @@
   "zeitungOrdnerId": "1AbCdEfGhIjKlMnOpQrStUvWxYz",
   "liedermappeOrdnerId": "",
   "dsZeitungOrdnerId": "",
+  "dsReader": { "ausgaben": [{ "ausgabe": "2027-1", "url": "https://reader.example.org/ausgabe.html", "passwort": "" }], "anleitungId": "" },
   "galerieOrdnerId": "",
   "galerieUploadOrdnerId": "",
   "chat": { "aktiv": true, "newsRaum": "" },

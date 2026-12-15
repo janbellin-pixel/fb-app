@@ -1,6 +1,6 @@
 // Zeitungen als PDF-Archiv: Bundesbote (Zeitung der Verbindung, E11) und DS-Zeitung (Deutsche Sängerschaft, E38).
 // Gleiche Ansicht, eigene Texte, Route und Ordner; Leseansicht mit Umblättern in reader.js
-import { html, setHtml, icon, hero, skeletonList, emptyState, errorBox } from '../ui.js';
+import { html, setHtml, icon, hero, skeletonList, emptyState, errorBox, copyText, toast } from '../ui.js';
 import { fDateShort } from '../lib/dates.js';
 import { kv } from '../lib/store.js';
 import { config } from '../config.js';
@@ -44,6 +44,42 @@ function formatSize(bytes) {
   return bytes > 1e6 ? `${(bytes / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.round(bytes / 1e3)} kB`;
 }
 
+/**
+ * Online-Reader der Deutschen Sängerschaft (E71): je Ausgabe ein Knopf, der den Reader in einem neuen Tab öffnet und
+ * das Passwort der Ausgabe gleich mitschickt (Formular wie auf der Passwortseite des Readers). Das Passwort steht
+ * daneben und liegt nach dem Tipp in der Zwischenablage – falls der Reader doch danach fragt.
+ */
+function onlineReader(r) {
+  if (!r) return '';
+  const anleitung = r.anleitung
+    ? `#/anhang/${encodeURIComponent(r.anleitung.id)}?name=${encodeURIComponent(r.anleitung.name)}&mime=${encodeURIComponent(r.anleitung.mime)}&zurueck=${encodeURIComponent('#/ds-zeitung')}` : '';
+  return html`
+    <h2 class="month-label">Online-Reader der Deutschen Sängerschaft</h2>
+    <div class="card ds-online">
+      <p>Die Deutsche Sängerschaft zeigt die DS-Zeitung auch in einem eigenen Reader im Internet. ${r.ausgaben.some((a) => a.passwort) ? 'Jede Ausgabe hat dort ein eigenes Passwort – „Öffnen“ schickt es gleich mit.' : ''}</p>
+      ${r.ausgaben.map((a) => {
+    const titel = `${a.label} im Reader der Deutschen Sängerschaft (${a.host}) – öffnet sich außerhalb der App`;
+    // ohne Passwort ein gewöhnlicher Link
+    if (!a.passwort) {
+      return html`<div class="ds-online-row"><div class="ds-online-info"><strong>${a.label}</strong></div>
+        <a class="btn btn-primary" href="${a.url}" target="_blank" rel="noopener" title="${titel}">${icon('external', 'icon-sm')}Im DS-Reader öffnen</a></div>`;
+    }
+    return html`
+        <form class="ds-online-row" method="post" action="${a.url}" target="_blank" rel="noopener" data-online="${a.passwort}">
+          <input type="hidden" name="password" value="${a.passwort}">
+          <div class="ds-online-info">
+            <strong>${a.label}</strong>
+            <span class="copy-row"><span class="small muted">Passwort:</span> <code>${a.passwort}</code><button type="button" class="btn btn-sm btn-icon" data-copy="${a.passwort}" aria-label="Passwort kopieren" title="Passwort kopieren">${icon('copy', 'icon-sm')}</button></span>
+          </div>
+          <button type="submit" class="btn btn-primary" title="${titel}">${icon('external', 'icon-sm')}Im DS-Reader öffnen</button>
+        </form>`;
+  })}
+      ${r.ausgaben.some((a) => a.passwort) ? html`<p class="small muted">Fragt der Reader trotzdem nach dem Passwort: Es liegt nach dem Tipp auf „Öffnen“ in der Zwischenablage – einfach einfügen.</p>` : ''}
+      ${anleitung ? html`<p class="ds-online-hilfe"><a class="btn" href="${anleitung}">${icon('info', 'icon-sm')}Anleitung der Deutschen Sängerschaft</a>
+        <span class="small muted">So bekommst und bedienst du die digitale DS-Zeitung auch ohne diese App.</span></p>` : ''}
+    </div>`;
+}
+
 /* ===================================================================== Archiv */
 
 export default (ctx) => archiv(ctx, ZEITUNG.bundesbote);
@@ -85,6 +121,7 @@ async function archiv(ctx, z) {
             <span class="title">${i.title}</span>
             <span class="sub">${neuBadge(i)}${ausgaben.istNeu(i) ? ' ' : ''}${i.ausgabe || (i.date ? fDateShort(i.date) : '')}</span>
           </a>`)}</div>` : ''}
+      ${z.quelle === 'ds' ? onlineReader(b.dsOnlineReader()) : ''}
       ${app.isAdmin() ? html`<p class="small muted" style="margin-top:1.375rem">${icon('info', 'icon-sm')} ${z.hinweis}</p>` : ''}`);
   }
 
@@ -124,6 +161,18 @@ async function archiv(ctx, z) {
     // PDF außerhalb der App geöffnet: zählt als gelesen (E68)
     const pdf = e.target.closest('[data-gelesen]');
     if (pdf) ausgaben.gelesen(z.quelle, pdf.dataset.gelesen);
+    const cp = e.target.closest('[data-copy]');
+    if (cp) copyText(cp.dataset.copy);
+  });
+  // Online-Reader (E71): Passwort in die Zwischenablage, dann öffnet das Formular den Reader in einem neuen Tab
+  el.addEventListener('submit', (e) => {
+    const f = e.target.closest('[data-online]');
+    if (!f) return;
+    if (f.dataset.online) copyText(f.dataset.online);
+    if (app.mode === 'demo') {
+      e.preventDefault();
+      toast('In der Demo öffnet sich der Reader nicht – der Link ist erfunden.');
+    }
   });
 }
 
