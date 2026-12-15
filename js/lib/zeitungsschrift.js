@@ -1,19 +1,17 @@
 // Schriftgröße der Zeitung in der Leseansicht (E70): Original oder eine neu gesetzte Fassung in großer Schrift.
-// Die Wahl gilt je Gerät für alle Ausgaben (localStorage); ohne eigene Wahl richtet sie sich nach der Schriftgröße der App.
+// Die Wahl gilt je Gerät für alle Ausgaben (localStorage); ohne eigene Wahl öffnet immer das Original –
+// auch wenn die Schrift der App groß gestellt ist.
 import { local } from './store.js';
-import { getSchrift } from './schrift.js';
 import { GROSSDRUCK } from '../backend/common.js';
 
 const KEY = 'fb.zeitung.schrift';
 export const ORIGINAL = 'normal';
 const STUFEN = [ORIGINAL, ...GROSSDRUCK.stufen.map((s) => s.key)];
-/** Schriftgröße der App → Vorgabe für die Zeitung */
-const NACH_APP = { gross: 'gross', 'sehr-gross': 'ganzgross' };
 
 /** Gewählte Stufe: 'normal' (Original), 'gross' oder 'ganzgross' */
 export function gewaehlt() {
   const s = local.get(KEY, '');
-  return STUFEN.includes(s) ? s : NACH_APP[getSchrift()] || ORIGINAL;
+  return STUFEN.includes(s) ? s : ORIGINAL;
 }
 
 export function waehle(stufe) {

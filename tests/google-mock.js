@@ -519,14 +519,16 @@ async function run() {
   for (const k of ['fb.zeitung.schrift', 'fb.schrift']) localStorage.removeItem(k);
   const wahl = [zs.gewaehlt()];
   localStorage.setItem('fb.schrift', JSON.stringify('sehr-gross'));
+  wahl.push(zs.gewaehlt(), zs.fassung(dsA).id === dsA.id);
+  zs.waehle('ganzgross');
   wahl.push(zs.gewaehlt(), zs.stufeFuer(dsA), zs.stufeFuer(dsB), zs.stufeFuer({ id: 'x' }));
   zs.waehle('normal');
   wahl.push(zs.gewaehlt(), zs.fassung(dsA).id === dsA.id);
   zs.waehle('gross');
   zs.waehle('riesig');
   wahl.push(zs.gewaehlt(), zs.fassung(dsA).id === dsGross.id, zs.stufenVon(dsA).map((s) => s.label).join('/'), zs.stufenVon(dsB).map((s) => s.key).join('/'), zs.stufenVon({ id: 'x' }).length);
-  check(wahl.join('|') === 'normal|ganzgross|ganzgross|gross|normal|normal|true|gross|true|Original/Größer/Ganz groß|normal/gross|1',
-    'große Schrift: Vorgabe nach der Schriftgröße der App, eigene Wahl geht vor; fehlt die Stufe, die nächstkleinere, sonst das Original; unbekannte Stufe ändert nichts', wahl.join('|'));
+  check(wahl.join('|') === 'normal|normal|true|ganzgross|ganzgross|gross|normal|normal|true|gross|true|Original/Größer/Ganz groß|normal/gross|1',
+    'große Schrift: ohne eigene Wahl immer das Original, auch bei App-Schrift „Sehr groß“; eigene Wahl gilt; fehlt die Stufe, die nächstkleinere, sonst das Original; unbekannte Stufe ändert nichts', wahl.join('|'));
   const grossBuf = await step('loadIssue (größere Schrift)', () => b.loadIssue(zs.fassung(dsA)));
   check(new TextDecoder().decode(grossBuf || new ArrayBuffer(0)).includes('größerer Schrift') && b.issueOpenUrl(zs.fassung(dsA)).includes(dsGross.id) && fake.state.writes.length === wDs,
     'große Schrift: gewählte Fassung geladen, Link zeigt auf sie; nichts geschrieben');

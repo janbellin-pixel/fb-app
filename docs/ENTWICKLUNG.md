@@ -264,7 +264,7 @@ Jede Ausgabe der DS-Zeitung gibt es zusätzlich in zwei neu gesetzten Fassungen:
 9. **Fußnoten und Randnoten** stehen am Ende ihres Artikels, das **Impressum** (Spalten in 8 pt auf der Seite mit der Zeile „Impressum“) als letzter Artikel.
 10. **Prüfung:** Am Ende zählt das Werkzeug jedes Wort (ab drei Buchstaben) im neu gesetzten Text und im Original; fehlt eines oder ist eines doppelt, meldet es das und endet mit Fehler. Die Lesefolge prüft ein Mensch anhand der Übersichtsbögen (`--boegen`).
 
-**In der App:** In der Leseansicht steht bei Ausgaben mit Fassungen der Knopf **„Aa“** (`opts.schrift` in `openReader()`); die Wahl (`js/lib/zeitungsschrift.js`, `fb.zeitung.schrift`) gilt je Gerät für alle Ausgaben. Ohne eigene Wahl richtet sie sich nach der Schriftgröße der App („Groß“ → Größere Schrift, „Sehr groß“ → Ganz große Schrift). Fehlt die gewählte Stufe, öffnet die nächstkleinere, sonst das Original. Gelesen-Markierung und Titelbild hängen weiter am Original.
+**In der App:** In der Leseansicht steht bei Ausgaben mit Fassungen der Knopf **„Aa“** (`opts.schrift` in `openReader()`); die Wahl (`js/lib/zeitungsschrift.js`, `fb.zeitung.schrift`) gilt je Gerät für alle Ausgaben. Ohne eigene Wahl öffnet immer das Original – unabhängig von der Schriftgröße der App. Fehlt die gewählte Stufe, öffnet die nächstkleinere, sonst das Original. Gelesen-Markierung und Titelbild hängen weiter am Original.
 
 ## 15. Offene Punkte und bekannte Grenzen
 
