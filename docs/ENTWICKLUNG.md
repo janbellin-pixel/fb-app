@@ -277,7 +277,7 @@ Die Deutsche Sängerschaft legt die DS-Zeitung zusätzlich in einem Reader im In
 
 ## 15. Offene Punkte und bekannte Grenzen
 
-- **Online-Reader (E71):** Ob der Reader das mitgeschickte Passwort annimmt, hängt von dessen Betreiber ab und kann sich ändern; die Rückfallebene (Passwort sichtbar und in der Zwischenablage) bleibt. Neue Ausgaben trägt ein Admin von Hand in `dsReader.ausgaben` ein.
+- **Online-Reader (E71):** Der Reader nimmt das mitgeschickte Passwort an (in der Live-App bestätigt am 2026-12-15). Das hängt von dessen Betreiber ab und kann sich ändern; die Rückfallebene (Passwort sichtbar und in der Zwischenablage) bleibt. Neue Ausgaben trägt ein Admin von Hand in `dsReader.ausgaben` ein.
 
 - **DS-Zeitung in großer Schrift (E70):** Fremdinhalte (Anzeigen, Faksimiles, Folien, Formulare Dritter, Auszüge in Schreibmaschinenschrift) bleiben Bilder und wachsen nur bis zur Satzbreite. Ein Text ohne eigene Überschrift, der auf dem Titelblatt nicht steht, hängt am Artikel davor. Unterschriften mehrerer Bilder in einer Zeile bleiben zusammen. Die Lesefolge ist an den vier vorhandenen Ausgaben (2025-3 bis 2026-3) geprüft; bei neuen Ausgaben die Bögen durchsehen. Das Impressum der DS-Zeitung erlaubt Vervielfältigung nur mit Genehmigung des Herausgebers – die Fassungen sind für die Mitglieder in der App gedacht; vor einer Weitergabe darüber hinaus (Druck, Versand) den Herausgeber fragen.
 
