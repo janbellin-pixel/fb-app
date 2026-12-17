@@ -18,7 +18,7 @@
 //   Chat-Hinweise      → eigene Datei im eigenen Drive (wem man zuletzt aus der App geschrieben hat, ohne Inhalt),
 //                        nur für das Konto des Push-Skripts lesbar (E51)
 // Der Schreibschutz (google/guard.js) erzwingt das für jede einzelne Anfrage.
-import { config, isAdminEmail, isNewsAuthorEmail, dsReaderInfo } from '../config.js';
+import { config, isAdminEmail, isNewsAuthorEmail, warNewsAutor, adminEmails, dsReaderInfo } from '../config.js';
 import * as cal from '../google/calendar.js';
 import * as sheets from '../google/sheets.js';
 import * as drive from '../google/drive.js';
@@ -413,12 +413,12 @@ export class GoogleBackend {
   /**
    * Eigene Gruppen: Kennungsdateien (fbTyp=gruppe, fbGruppe=<Schlüssel>), die ein Admin in der Einrichtung angelegt
    * und nur für die jeweilige Google-Gruppe freigegeben hat. Wer eine lesen kann, gehört dazu. Gezählt werden nur
-   * Dateien von Admins (Inhaber laut Google) – sonst könnte jedes Mitglied Kennungen fälschen.
+   * Dateien von Admins (Inhaber laut Google, auch aus den Admin-Gruppen, E72) – sonst könnte jedes Mitglied Kennungen fälschen.
    */
   async myGroups() {
     const keys = Object.keys(gruppenAdressen());
     if (!keys.length) return [];
-    const admins = new Set((config.admins || []).map((e) => String(e).toLowerCase()));
+    const admins = new Set(adminEmails());
     const files = await this.cached('gruppen', 30 * 60_000, () => this.listAppFiles('gruppe'));
     const out = new Set();
     for (const f of files) {
@@ -531,10 +531,9 @@ export class GoogleBackend {
 
   /* ================================================================ Papierpost abbestellen (E44) */
 
-  /** Wer die Abbestellungen sieht: die Admins (ohne mich) */
+  /** Wer die Abbestellungen sieht: die Admins, auch aus den Admin-Gruppen (E72), ohne mich */
   papierpostEmpfaenger() {
-    const list = (config.admins || []).map((e) => String(e).trim().toLowerCase()).filter(Boolean);
-    return [...new Set(list)].filter((e) => e !== this.myEmail);
+    return adminEmails().filter((e) => e !== this.myEmail);
   }
 
   async papierpostFile() {
@@ -1046,13 +1045,16 @@ export class GoogleBackend {
     return sortNews([...fromApp, ...fromSheet]);
   }
 
-  /** In der App geschriebene News – nur von Admins/Redaktion; wer geschrieben hat, sagt Google (Dateieigentümer) */
+  /**
+   * In der App geschriebene News – nur von Admins/Redaktion; wer geschrieben hat, sagt Google (Dateieigentümer).
+   * News ausgeschiedener Vorstandsmitglieder (E72) bleiben, wenn sie aus deren Amtszeit stammen.
+   */
   async appNews() {
     const files = await this.cached('appNews', 60_000, () => this.listAppFiles('news'));
     const out = [];
     for (const f of files) {
       const owner = this.ownerOf(f);
-      if (!isNewsAuthorEmail(owner.email)) continue;
+      if (!isNewsAuthorEmail(owner.email) && !warNewsAutor(owner.email, f)) continue;
       const d = parseJson(f.description);
       const title = clip(d.titel, 140);
       if (!title) continue;

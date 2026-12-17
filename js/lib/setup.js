@@ -2,7 +2,7 @@
 // Vorhandene Kalender, Tabellen und Ordner werden nur VERBUNDEN (ID eintragen) – nie geändert und
 // nie neu freigegeben. NEU angelegt wird nur, was noch fehlt, und zwar im eigenen Google-Konto.
 // Der Schreibschutz lässt dabei nur Änderungen an den gerade neu angelegten Dateien zu.
-import { config, eventLink, categoryInfo, appBaseUrl } from '../config.js';
+import { config, eventLink, categoryInfo, appBaseUrl, adminGruppenStatus } from '../config.js';
 import * as auth from '../auth.js';
 import * as drive from '../google/drive.js';
 import * as sheets from '../google/sheets.js';
@@ -718,6 +718,20 @@ export async function checkSetup() {
     }
     c.lines.push('Die App blendet damit nur Bereiche aus. Die Daten schützen die Drive-Freigaben – z. B. das Adressverzeichnis nur für die Bundesbrüder freigeben.');
   });
+  // Admin-Gruppen (E72): Wer dazugehört, trägt apps-script/Vorstand.gs in die private Konfiguration ein
+  if (adminGruppenStatus().adressen.length) {
+    await add('Gruppen mit Admin-Rechten', async (c) => {
+      const st = adminGruppenStatus();
+      c.detail = `${st.adressen.length} ${st.adressen.length === 1 ? 'Gruppe' : 'Gruppen'}, zusammen ${st.konten} ${st.konten === 1 ? 'Konto' : 'Konten'} mit Admin-Rechten`;
+      for (const g of st.jeGruppe) c.lines.push(`${g.adresse}: ${g.konten} ${g.konten === 1 ? 'Konto' : 'Konten'}`);
+      c.lines.push(st.stand ? `Zuletzt abgeglichen: ${st.stand.toLocaleString('de-DE')}` : 'Noch nie abgeglichen.');
+      const hinweis = 'Das Skript apps-script/Vorstand.gs im Konto der privaten Konfiguration einrichten bzw. dort ins Ausführungsprotokoll schauen (docs/EINRICHTUNG.md).';
+      if (!st.stand) c.warn.push(`Die Mitglieder der Gruppen sind noch nicht eingetragen – bis dahin hat der Eintrag keine Wirkung. ${hinweis}`);
+      else if (Date.now() - st.stand.getTime() > 3 * 86_400_000) c.warn.push(`Der letzte Abgleich ist mehr als drei Tage her – läuft das Skript noch? Bis dahin gilt der letzte Stand. ${hinweis}`);
+      for (const g of st.jeGruppe) if (st.stand && !g.konten) c.warn.push(`${g.adresse}: keine Konten eingetragen. Gibt es die Gruppe, und darf das Konto des Skripts ihre Mitglieder sehen?`);
+    });
+  }
+
   await add('Google-Verzeichnis (Mitgliederliste)', async (c) => {
     if (!d) { c.detail = 'Nur mit Google Workspace (Workspace-Domain eintragen)'; return; }
     if (!auth.hasScope('https://www.googleapis.com/auth/directory.readonly')) throw new Error('Die Berechtigung „Verzeichnis lesen“ fehlt – einmal ab- und wieder anmelden.');

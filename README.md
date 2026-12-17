@@ -91,6 +91,7 @@ python tools/make_anleitung.py https://janbellin-pixel.github.io/fb-app/ --domai
 - [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) – verbindliche Kurzregeln für KI-Assistenten
 - [apps-script/Automatik.gs](apps-script/Automatik.gs) – optional für den Kalender-Inhaber: trägt in neue Termine automatisch den App-Link und die Mitglieder-Gruppe ein
 - [apps-script/Einwilligungen.gs](apps-script/Einwilligungen.gs) – optional für die Datenschutz-Verantwortlichen: sammelt die Einwilligungen stündlich in die vertrauliche Tabelle
+- [apps-script/Vorstand.gs](apps-script/Vorstand.gs) – optional für den Inhaber der privaten Konfiguration: trägt die Mitglieder der Vorstandsgruppen stündlich als Admins der App ein (ändert nur diesen einen Eintrag)
 - [apps-script/DsZeitung.gs](apps-script/DsZeitung.gs) – optional für einen Admin: holt neue Ausgaben der DS-Zeitung täglich von der Website der Deutschen Sängerschaft in den Drive-Ordner (legt nur Neues an)
 
 ## Technik in Kürze

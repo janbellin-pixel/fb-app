@@ -3,7 +3,7 @@
 import { html, setHtml, icon, hero, notice, toast, showError, copyText, setBusy, formData, confirmDialog } from '../ui.js';
 import {
   config, saveOverride, clearOverrideKeys, currentBaseUrl, appBaseUrl, publicConfigContent, privateConfigObject, privateConfigContent,
-  PRIVATE_WRITE_KEYS, isGoogleConfigured, isConfigured,
+  PRIVATE_WRITE_KEYS, isGoogleConfigured, isConfigured, adminGruppenStatus,
 } from '../config.js';
 import { fDateTime } from '../lib/dates.js';
 import { privateConfigStatus } from '../lib/konfiguration.js';
@@ -67,6 +67,14 @@ function createBox(google) {
  * Gruppen (E41/E52): je Gruppe Kästchen für die Bereiche, die sie in der App NICHT sieht (config.gruppen.ohne).
  * Die Gruppen selbst (gruppen.adressen) stehen in der privaten Konfiguration – ohne Gruppen bleibt der Abschnitt weg.
  */
+/** Hinweis unter „Gruppen mit Admin-Rechten“ (E72): wie viele Konten das Skript eingetragen hat und wann zuletzt */
+function adminGruppenStand() {
+  const st = adminGruppenStatus();
+  if (!st.adressen.length) return '';
+  if (!st.stand) return 'Noch nicht abgeglichen.';
+  return `Zuletzt abgeglichen ${fDateTime(st.stand)}: ${st.konten} ${st.konten === 1 ? 'Konto' : 'Konten'}.`;
+}
+
 function gruppenBereiche() {
   const adressen = gruppenAdressen();
   const keys = Object.keys(adressen);
@@ -184,6 +192,9 @@ export default async function einrichtung(ctx) {
             <div class="field"><label for="o-admins">Admins</label>
               <input class="input" id="o-admins" name="admins" placeholder="deine@adresse.de" value="${(config.admins || []).join(', ') || me?.email || ''}">
               <span class="hint">Nur Admins sehen diese Einrichtungsseite. Solange unter „Wer darf die Einwilligungen sehen?“ niemand steht, sind sie auch die Datenschutz-Verantwortlichen.</span></div>
+            <div class="field"><label for="o-admin-gruppen">Gruppen mit Admin-Rechten (optional)</label>
+              <input class="input" id="o-admin-gruppen" name="adminGruppen" placeholder="z. B. aktivenvorstand@…, altherrenvorstand@…" value="${(config.adminGruppen?.adressen || []).join(', ')}">
+              <span class="hint">Google-Gruppen, deren Mitglieder dasselbe dürfen wie die Admins (News schreiben, Abbestellungen und Einwilligungen sehen, diese Seite). Wer dazugehört, trägt das Skript <code>apps-script/Vorstand.gs</code> stündlich ein (docs/EINRICHTUNG.md) – ohne das Skript hat der Eintrag keine Wirkung. ${adminGruppenStand()}</span></div>
             <div class="field"><label for="o-red">Redaktion (optional)</label>
               <input class="input" id="o-red" name="redaktion" placeholder="z. B. schriftwart@frankonia-brunonia.de" value="${(config.redaktion || []).join(', ')}">
               <span class="hint">Wer außer den Admins News in der App schreiben darf.</span></div>
@@ -341,6 +352,13 @@ export default async function einrichtung(ctx) {
       fassung: d.dsFassung.trim() || '1',
     };
     const vorstand = { aktive: list(d.vorstandAktive), altherren: list(d.vorstandAltherren) };
+    // Admin-Gruppen (E72): nur die Adressen kommen aus dem Formular – wer dazugehört, trägt apps-script/Vorstand.gs ein
+    const adminGruppenAdressen = list(d.adminGruppen);
+    if (adminGruppenAdressen.some((a) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) || adminGruppenAdressen.length > 10) {
+      toast('„Gruppen mit Admin-Rechten“: bitte die E-Mail-Adressen der Google-Gruppen eintragen (höchstens 10).', { type: 'err' });
+      return;
+    }
+    const adminGruppen = { ...config.adminGruppen, adressen: adminGruppenAdressen };
     const pushWerte = { konto: d.pushKonto.trim().toLowerCase(), schluessel: d.pushSchluessel.trim() };
     if (pushWerte.schluessel && !/^B[\w-]{86}$/.test(pushWerte.schluessel)) {
       toast('Der öffentliche Schlüssel für Push sieht nicht richtig aus (87 Zeichen, beginnt mit „B“).', { type: 'err' });
@@ -354,6 +372,7 @@ export default async function einrichtung(ctx) {
       mitgliederGruppe: d.mitgliederGruppe.toLowerCase(),
       testMitglieder: list(d.testMitglieder),
       admins: list(d.admins),
+      adminGruppen: { adressen: adminGruppenAdressen },
       redaktion: list(d.redaktion),
       appUrl: d.appUrl,
       adressaenderung: d.adressaenderung.trim().toLowerCase(),
@@ -368,6 +387,7 @@ export default async function einrichtung(ctx) {
       workspaceDomain: d.workspaceDomain.toLowerCase().replace(/^@/, ''),
       mitgliederGruppe: d.mitgliederGruppe.toLowerCase(),
       testMitglieder: list(d.testMitglieder),
+      adminGruppen,
       redaktion: list(d.redaktion),
       vorstand,
       push: pushWerte,

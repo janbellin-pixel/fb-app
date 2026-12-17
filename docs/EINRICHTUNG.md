@@ -268,6 +268,29 @@ In der privaten Konfiguration (`config_private.json`) eintragen:
 - `anleitungId`: eine PDF, die Mitglieder lesen dürfen – z. B. die Seiten der DS-Zeitung, die den Reader erklären. Sie öffnet in der Leseansicht der App. Die Datei **nicht** in den Ordner der DS-Zeitung legen (dort gälte sie als Ausgabe).
 - Links und Passwörter gehören nur in die private Konfiguration, nie ins Repository. Ohne `dsReader` bleibt die Karte ausgeblendet.
 
+### B9. Vorstände als Admins (optional, E72)
+
+Die Mitglieder bestimmter Google-Gruppen – z. B. `aktivenvorstand@…` und `altherrenvorstand@…` – können in der App dasselbe wie die eingetragenen Admins: News schreiben, Abbestellungen der Papierpost und Einwilligungen sehen, die Einrichtungsseite mit „Verbindung prüfen“ öffnen, die Hinweise für Admins lesen. Wechselt der Vorstand, änderst du nur die Google-Gruppe.
+
+**Einmalig einrichten** (im Konto, dem `config_private.json` gehört):
+
+1. In der App: Einrichtung › Optionen › **Gruppen mit Admin-Rechten** – die Adressen der Gruppen eintragen, „Optionen speichern“, dann „Einstellungen in Google Drive speichern“.
+2. https://script.google.com → „Neues Projekt“ → den Inhalt von `apps-script/Vorstand.gs` einfügen.
+3. Zahnrad (Projekteinstellungen) → „Manifestdatei „appsscript.json“ im Editor anzeigen“ anhaken; im Editor `appsscript.json` öffnen und durch den Inhalt von `apps-script/Vorstand.appsscript.json` ersetzen.
+4. Oben im Skript bei `konfigurationId` die ID der privaten Konfiguration eintragen (`privateConfigId` aus `config.js`).
+5. Funktion **einrichten** auswählen, ▶ Ausführen, Berechtigungen bestätigen (Drive, Google Groups lesen). Das Protokoll nennt je Gruppe die Zahl der Konten. Ab dann gleicht das Skript stündlich ab.
+6. In der App „Verbindung prüfen“: Der Punkt „Gruppen mit Admin-Rechten“ zeigt die Konten je Gruppe und den letzten Abgleich.
+
+**Gut zu wissen**
+
+- Das Konto des Skripts muss die Mitgliederlisten der Gruppen sehen dürfen (Inhaber oder Manager der Gruppe, oder die Gruppe zeigt ihre Mitglieder der Organisation).
+- Das Skript ändert nur `config_private.json` und darin nur den Eintrag `adminGruppen`. Es übernimmt nur Konten der eigenen Domain und höchstens 30 je Gruppe. Lässt sich eine Gruppe einmal nicht lesen, bleibt ihr letzter Stand.
+- **Wer ausscheidet,** ist nach spätestens einer Stunde kein Admin mehr. Seine News aus der Amtszeit bleiben in der App stehen. Die Freigaben der Abbestellungen und Einwilligungen passen die Geräte der Mitglieder beim nächsten Öffnen der App an.
+- **Einwilligungen enger fassen:** Sollen nicht alle Vorstandsmitglieder die Einwilligungen sehen, unter „Wer darf die Einwilligungen sehen?“ einzelne Adressen eintragen – dann gelten nur diese.
+- **Was nur der Inhaber kann:** „Einstellungen in Google Drive speichern“ – die private Konfiguration gehört einem Konto unter `admins`, und nur dieses kann sie ändern.
+- **Rechte in Google Drive** brauchen die Vorstände für all das nicht: Die App liest die gemeinsamen Daten nur, und News sind eigene Dateien im eigenen Drive. Wer Inhalte **pflegen** soll, braucht dort Rechte wie bisher, unabhängig von der App: im Google Kalender der Verbindung „Änderungen an Terminen vornehmen“, in den Ordnern von Bundesbote, Liedermappe und Galerie „Mitbearbeiter“ (in einer geteilten Ablage „Mitwirkender“), in der News-Tabelle „Bearbeiter“. Das Adressverzeichnis bleibt beim Schriftwart, `config_private.json` und die Einwilligungsliste bleiben beim Inhaber.
+- Abschalten: im Skript die Funktion **abschalten** ausführen und die Gruppen in der Einrichtung streichen.
+
 ---
 
 ## Teil C – Daten pflegen
@@ -436,6 +459,7 @@ Im öffentlichen `config.js` (GitHub, für jeden im Internet lesbar) steht nur, 
 Neben den Werten aus der Einrichtung kann die private Konfiguration (`config_private.json`, in JSON-Schreibweise) diese Einstellungen anpassen (hier gekürzt):
 
 ```js
+adminGruppen: { adressen: ['aktivenvorstand@…', 'altherrenvorstand@…'] }, // Gruppen mit Admin-Rechten (B9, E72); den Rest trägt apps-script/Vorstand.gs ein
 datenschutz: { empfaenger: ['vorstand@…'] },   // wer die Einwilligungen sieht (Name, Anschrift, Fassung: im öffentlichen config.js)
 adressaenderung: 'adressaenderung@frankonia-brunonia.de', // Empfänger für Adressänderungen aus „Mein Profil“
 zugangsdaten: 'ahv@frankonia-brunonia.de',   // Postfach für Zugangsdaten – steht in der vorbereiteten Einladung in die App (Startseite › Geburtstage › Person ohne Konto, E58)

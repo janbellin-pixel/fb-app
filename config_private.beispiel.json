@@ -2,6 +2,7 @@
   "_hinweis": "Vorlage für config_private.json (E43). Die echte Datei liegt in Google Drive (Einrichtung → „Einstellungen in Google Drive speichern“), ist nur für Konten der Domain lesbar und gehört nie ins Repository. Schlüssel mit „_“ am Anfang sind Anmerkungen. Erklärungen: docs/EINRICHTUNG.md.",
   "admins": ["vorstand@example.org"],
   "redaktion": [],
+  "adminGruppen": { "_hinweis": "Google-Gruppen, deren Mitglieder wie Admins behandelt werden (E72); mitglieder, ehemalige und stand trägt apps-script/Vorstand.gs ein", "adressen": [], "mitglieder": {}, "ehemalige": {}, "stand": "" },
   "mitgliederGruppe": "",
   "appUrl": "https://name.github.io/fb-app/",
   "kalenderId": "c_0123456789abcdef@group.calendar.google.com",

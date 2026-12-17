@@ -35,6 +35,12 @@ const RULES = {
   mitgliederGruppe: [orEmpty(isEmail), 'die E-Mail-Adresse einer Google-Gruppe oder ""'],
   admins: [(v) => emails(v) && v.length > 0, 'eine Liste mit mindestens einer E-Mail-Adresse'],
   redaktion: [emails, 'eine Liste von E-Mail-Adressen'],
+  adminGruppen: [(v) => isObj(v) && Object.keys(v).every((k) => k.startsWith('_') || ['adressen', 'mitglieder', 'ehemalige', 'stand'].includes(k))
+    && (v.ehemalige === undefined || (isObj(v.ehemalige) && Object.keys(v.ehemalige).length <= 500 && Object.entries(v.ehemalige).every(([e, t]) => isEmail(e) && isStr(t) && t.length <= 40)))
+    && (v.adressen === undefined || (emails(v.adressen) && v.adressen.length <= 10))
+    && (v.mitglieder === undefined || (isObj(v.mitglieder) && Object.entries(v.mitglieder).every(([g, m]) => isEmail(g) && emails(m) && m.length <= 100)))
+    && (v.stand === undefined || (isStr(v.stand) && v.stand.length <= 40)),
+  '{ "adressen": [Google-Gruppen, höchstens 10]; "mitglieder": { "gruppe@…": [E-Mail-Adressen] }, "ehemalige": { "konto@…": "Zeitpunkt" } und "stand" trägt apps-script/Vorstand.gs ein }'],
   appUrl: [orEmpty((v) => isStr(v) && /^https?:\/\/\S+$/.test(v)), 'eine Adresse (https://…) oder ""'],
   kalenderId: [orEmpty((v) => isStr(v) && /^\S+@\S+$/.test(v)), 'eine Kalender-ID (…@group.calendar.google.com) oder ""'],
   tabellen: [(v) => isObj(v) && Object.entries(v).every(([k, x]) => ['adressen', 'news', 'einwilligungen'].includes(k) && driveId(x)),
@@ -110,7 +116,12 @@ export function validatePrivateConfig(data, { owner = '' } = {}) {
     const rule = RULES[k];
     if (!rule) { warnings.push(`Unbekannte Einstellung „${k}“ wird ignoriert.`); continue; }
     if (!rule[0](v)) { errors.push(`„${k}“: erwartet ${rule[1]}.`); continue; }
-    values[k] = EMAIL_KEYS.includes(k) ? lower(v) : k === 'vorstand' ? Object.fromEntries(Object.entries(v).map(([g, x]) => [g, lower(x)]))
+    values[k] = EMAIL_KEYS.includes(k) ? lower(v) : k === 'adminGruppen' ? {
+      adressen: lower(v.adressen || []),
+      mitglieder: Object.fromEntries(Object.entries(v.mitglieder || {}).map(([g, m]) => [lower(g), lower(m)])),
+      ehemalige: Object.fromEntries(Object.entries(v.ehemalige || {}).map(([e, t]) => [lower(e), String(t)])),
+      stand: String(v.stand || ''),
+    } : k === 'vorstand' ? Object.fromEntries(Object.entries(v).map(([g, x]) => [g, lower(x)]))
       : k === 'push' ? { konto: lower(v.konto || ''), schluessel: String(v.schluessel || '').trim() } : v;
   }
   if (!('admins' in data)) errors.push('„admins“ fehlt: mindestens eine E-Mail-Adresse eintragen.');
@@ -118,6 +129,10 @@ export function validatePrivateConfig(data, { owner = '' } = {}) {
   const o = lower(owner || '');
   if (o && values.admins && !values.admins.includes(o)) {
     errors.push(`Die Datei gehört ${o}, und dieses Konto steht nicht unter „admins“. Sie muss einem Admin gehören (Inhaber laut Google Drive).`);
+  }
+  // Admin-Gruppen (E72): Ohne die Listen aus dem Skript hat eine eingetragene Gruppe keine Wirkung
+  for (const g of values.adminGruppen?.adressen || []) {
+    if (!values.adminGruppen.mitglieder[g]?.length) warnings.push(`adminGruppen: Für ${g} sind noch keine Mitglieder eingetragen – das erledigt das Skript apps-script/Vorstand.gs (docs/EINRICHTUNG.md).`);
   }
   // Gruppen und Bereiche (E41): Tippfehler fallen sonst nicht auf
   const gruppenKeys = Object.keys(values.gruppen?.adressen || {});

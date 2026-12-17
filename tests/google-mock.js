@@ -1347,6 +1347,75 @@ async function run() {
   config.gruppen = savedGruppen;
   b.invalidate('gruppen');
 
+  section('Gruppen mit Admin-Rechten (E72)');
+  const agVorher = { admins: config.admins, ag: config.adminGruppen, red: config.redaktion, ds: config.datenschutz, gruppen: config.gruppen };
+  const AKTIVE = 'aktivenvorstand@beispiel.de';
+  const AHV = 'altherrenvorstand@beispiel.de';
+  // Theo ist kein eingetragener Admin, aber Mitglied der Gruppe „Aktivenvorstand“ (so trägt es apps-script/Vorstand.gs ein)
+  config.admins = ['vorstand@beispiel.de'];
+  config.redaktion = [];
+  config.datenschutz = { ...config.datenschutz, empfaenger: [] };
+  config.adminGruppen = { adressen: [AKTIVE, AHV], mitglieder: { 'Aktivenvorstand@Beispiel.de': [me.email.toUpperCase(), 'senior@beispiel.de', 'gast@anderswo.de'], [AHV]: [ANNA], 'kegelclub@beispiel.de': ['carl@beispiel.de'] }, stand: '2026-12-17T10:00:00.000Z' };
+  check(cfgMod.adminEmails().join() === `vorstand@beispiel.de,${me.email},senior@beispiel.de,${ANNA}`,
+    'Admins = eingetragene Admins und Mitglieder der eingetragenen Gruppen; fremde Domain und nicht eingetragene Gruppe zählen nicht', cfgMod.adminEmails().join());
+  check(b.isAdmin() && cfgMod.isAdminEmail(ANNA) && !cfgMod.isAdminEmail('carl@beispiel.de') && !cfgMod.isAdminEmail('gast@anderswo.de'), 'Mitglied einer Admin-Gruppe ist Admin, alle anderen nicht');
+  const agSt = cfgMod.adminGruppenStatus();
+  check(agSt.konten === 3 && agSt.jeGruppe.map((g) => g.konten).join() === '2,1' && agSt.stand?.toISOString() === '2026-12-17T10:00:00.000Z', 'Stand für die Einrichtung: Konten je Gruppe und letzter Abgleich', JSON.stringify(agSt));
+  // News: selbst schreiben, und die News eines anderen Vorstandsmitglieds erscheint (Inhaber laut Google)
+  check(await b.canEditNews(), 'Vorstandsmitglied darf News schreiben');
+  const agNid = await step('createNews (Vorstandsmitglied)', () => b.createNews({ title: 'Semesterprogramm ist da', text: 'Viel Freude.', category: 'Allgemein' }));
+  const agAnnaNews = fake.addFile({ name: 'News.json', appProperties: { fbTyp: 'news' }, description: JSON.stringify({ titel: 'Aus dem Altherrenvorstand', text: 'Gruß' }), ownerEmail: ANNA, ownerName: 'Anna Andere' });
+  const agCarlNews = fake.addFile({ name: 'News.json', appProperties: { fbTyp: 'news' }, description: JSON.stringify({ titel: 'Vom Kegelclub', text: 'Nein' }), ownerEmail: 'carl@beispiel.de', ownerName: 'Carl Clausen' });
+  b.invalidate('appNews');
+  const agNews = await step('listNews (Admin-Gruppen)', () => b.listNews());
+  check(agNews?.some((x) => x.id === agNid && x.own) && agNews.some((x) => x.id === agAnnaNews.id && !x.own) && !agNews.some((x) => x.id === agCarlNews.id),
+    'News von Vorstandsmitgliedern erscheinen, von anderen Mitgliedern nicht', JSON.stringify(agNews?.map((x) => x.title)));
+  await blocked('News eines anderen Vorstandsmitglieds ändern', fake, () => drive.updateFile(agAnnaNews.id, { description: '{}' }));
+  // Abbestellungen und Einwilligungen: Vorstandsmitglieder bekommen Lesezugriff – als einzelne Konten, nicht als Gruppe
+  check(b.papierpostEmpfaenger().join() === `vorstand@beispiel.de,senior@beispiel.de,${ANNA}`, 'Papierpost: lesbar für Admins und Vorstandsmitglieder (ohne mich)', b.papierpostEmpfaenger().join());
+  await step('getMyPapierpost (Admin-Gruppen)', () => b.getMyPapierpost());
+  await new Promise((r) => setTimeout(r, 200)); // Freigabe passt sich im Hintergrund an
+  const agPp = [...fake.state.files.values()].find((f) => f.appProperties.fbTyp === 'papierpost' && f.ownerEmail === me.email && !f.trashed);
+  const agPpPerms = fake.state.permissions.filter((p) => p.file === agPp?.id);
+  check(agPpPerms.length === 3 && agPpPerms.every((p) => p.type === 'user' && p.role === 'reader') && agPpPerms.map((p) => p.emailAddress).sort().join() === [ANNA, 'senior@beispiel.de', 'vorstand@beispiel.de'].join(),
+    'eigene Papierpost-Wahl: Freigabe folgt den Gruppenmitgliedern, nur lesend', JSON.stringify(agPpPerms));
+  check(dsLib.isConsentManager(me.email) && dsLib.consentRecipients(me.email).join() === `vorstand@beispiel.de,senior@beispiel.de,${ANNA}`,
+    'Einwilligungen: ohne eigene Empfängerliste sehen sie Admins und Vorstandsmitglieder', dsLib.consentRecipients(me.email).join());
+  config.datenschutz = { ...config.datenschutz, empfaenger: ['schriftwart@beispiel.de'] };
+  check(dsLib.consentRecipients(me.email).join() === 'schriftwart@beispiel.de', 'Einwilligungen: mit eingetragenen Empfängern nur diese', dsLib.consentRecipients(me.email).join());
+  config.datenschutz = { ...config.datenschutz, empfaenger: [] };
+  // Vorstandswechsel: Gruppe ändert sich → Rechte und Freigaben folgen
+  config.adminGruppen = { ...config.adminGruppen, mitglieder: { [AKTIVE]: ['senior@beispiel.de'], [AHV]: [ANNA] } };
+  b.invalidate('appNews');
+  check(!b.isAdmin() && !(await b.canEditNews()) && !(await b.listNews()).some((x) => x.id === agNid), 'ausgeschieden: kein Admin mehr, eigene News zählt nicht mehr');
+  const agDenied = await b.createNews({ title: 'X', text: 'Y' }).then(() => false).catch(() => true);
+  check(agDenied, 'ausgeschieden: keine neue News');
+  // … aber News aus der Amtszeit bleiben stehen: Den Zeitpunkt des Ausscheidens trägt das Skript unter „ehemalige“ ein
+  const agFile = fake.state.files.get(agNid);
+  config.adminGruppen = { ...config.adminGruppen, ehemalige: { [me.email.toUpperCase()]: new Date(Date.now() + 60_000).toISOString(), 'gast@anderswo.de': '2030-01-01T00:00:00.000Z' } };
+  b.invalidate('appNews');
+  check((await b.listNews()).some((x) => x.id === agNid) && !(await b.canEditNews()) && !b.isAdmin(), 'ausgeschieden mit Vermerk: News aus der Amtszeit bleibt stehen – schreiben darf das Konto nicht mehr, Admin ist es nicht');
+  agFile.modifiedTime = new Date(Date.now() + 120_000).toISOString();
+  b.invalidate('appNews');
+  check(!(await b.listNews()).some((x) => x.id === agNid), 'nach dem Ausscheiden geänderte News zählt nicht');
+  agFile.modifiedTime = agFile.createdTime;
+  config.adminGruppen = { ...config.adminGruppen, ehemalige: { [me.email]: '2020-01-01T00:00:00.000Z', 'gast@anderswo.de': '2030-01-01T00:00:00.000Z' } };
+  b.invalidate('appNews');
+  check(!(await b.listNews()).some((x) => x.id === agNid) && !cfgMod.warNewsAutor('gast@anderswo.de', { createdTime: '2026-01-01T00:00:00.000Z' }) && !cfgMod.warNewsAutor(ANNA, { createdTime: '2019-01-01T00:00:00.000Z' }),
+    'nach dem Ausscheiden angelegte News zählt nicht; Konten fremder Domains und ohne Vermerk nie');
+  // Gruppe gestrichen: ihre Konten zählen sofort nicht mehr, auch wenn sie noch in der Datei stehen
+  config.adminGruppen = { ...config.adminGruppen, adressen: [AKTIVE] };
+  check(!cfgMod.isAdminEmail(ANNA) && cfgMod.isAdminEmail('senior@beispiel.de'), 'gestrichene Gruppe: ihre Konten sind keine Admins mehr');
+  config.adminGruppen = { adressen: [], mitglieder: {}, stand: '' };
+  check(cfgMod.adminEmails().join() === 'vorstand@beispiel.de' && cfgMod.adminGruppenStatus().adressen.length === 0, 'ohne Admin-Gruppen bleibt alles wie bisher');
+  if (agNid) fake.state.files.get(agNid).trashed = true;
+  agAnnaNews.trashed = true;
+  agCarlNews.trashed = true;
+  Object.assign(config, { admins: agVorher.admins, adminGruppen: agVorher.ag, redaktion: agVorher.red, datenschutz: agVorher.ds, gruppen: agVorher.gruppen });
+  b.invalidate('appNews', 'papierpost', 'gruppen');
+  await step('getMyPapierpost (Freigabe zurück)', () => b.getMyPapierpost());
+  await new Promise((r) => setTimeout(r, 200));
+
   /* ---------------------------------------------------------------- Vorhandenes verbinden */
   section('Einrichtung mit vorhandenen Daten: nur Fehlendes anlegen');
   const calIdT = 'c_abc123@group.calendar.google.com';
@@ -1561,6 +1630,19 @@ async function run() {
   check(!v7.errors.length && v7.values.push?.konto === 'push@beispiel.de' && v7.values.push.schluessel === pushKey, 'Push (E50): Konto und Schlüssel gültig, E-Mail-Adresse klein', JSON.stringify(v7));
   const v8 = kf.validatePrivateConfig({ ...privOk, push: { konto: 'kein-mail', schluessel: 'BKURZ' } }, { owner: me.email });
   check(v8.errors.length === 1 && /push/.test(v8.errors[0]), 'Push: ungültiges Konto bzw. falscher Schlüssel → Fehler', JSON.stringify(v8.errors));
+  // Admin-Gruppen (E72)
+  const agGut = { adressen: ['Aktivenvorstand@Beispiel.de'], mitglieder: { 'Aktivenvorstand@Beispiel.de': ['Senior@Beispiel.de'] }, ehemalige: { 'Alt@Beispiel.de': '2026-10-01T00:00:00.000Z' }, stand: '2026-12-17T10:00:00.000Z' };
+  const v9 = kf.validatePrivateConfig({ ...privOk, adminGruppen: agGut }, { owner: me.email });
+  check(!v9.errors.length && !v9.warnings.length && v9.values.adminGruppen?.adressen[0] === 'aktivenvorstand@beispiel.de' && v9.values.adminGruppen.mitglieder['aktivenvorstand@beispiel.de']?.[0] === 'senior@beispiel.de' && v9.values.adminGruppen.ehemalige['alt@beispiel.de'] === '2026-10-01T00:00:00.000Z',
+    'Admin-Gruppen (E72) gültig, Adressen klein', JSON.stringify(v9));
+  const v10 = kf.validatePrivateConfig({ ...privOk, adminGruppen: { adressen: ['aktivenvorstand@beispiel.de'] } }, { owner: me.email });
+  check(!v10.errors.length && v10.warnings.length === 1 && /Vorstand\.gs/.test(v10.warnings[0]), 'Admin-Gruppe ohne eingetragene Mitglieder: Hinweis auf das Skript', JSON.stringify(v10.warnings));
+  const agSchlecht = [{ adressen: ['keine-adresse'] }, { adressen: [], schluessel: 'x' }, { mitglieder: { kegelclub: ['a@beispiel.de'] } }, { mitglieder: { 'g@beispiel.de': ['kein-mail'] } }, { ehemalige: { 'kein-mail': '2026-10-01' } }, { ehemalige: ['a@beispiel.de'] },
+    { adressen: Array.from({ length: 11 }, (_, i) => `g${i}@beispiel.de`) }, { mitglieder: { 'g@beispiel.de': Array.from({ length: 101 }, (_, i) => `m${i}@beispiel.de`) } }, ['g@beispiel.de'], 'g@beispiel.de']
+    .map((ag) => kf.validatePrivateConfig({ ...privOk, adminGruppen: ag }, { owner: me.email }).errors.length);
+  check(agSchlecht.every((n) => n === 1), 'Admin-Gruppen: keine Adresse, fremder Schlüssel, zu viele Gruppen oder Konten, falsche Form → Fehler', JSON.stringify(agSchlecht));
+  const v11 = kf.validatePrivateConfig({ ...privOk, admins: ['vorstand@beispiel.de'], adminGruppen: { adressen: ['g@beispiel.de'], mitglieder: { 'g@beispiel.de': [me.email] } } }, { owner: me.email });
+  check(v11.errors.length === 1 && /admins/.test(v11.errors[0]), 'private Konfiguration muss einem eingetragenen Admin gehören – Mitglied einer Admin-Gruppe genügt nicht', JSON.stringify(v11.errors));
   const vb = kf.validatePrivateConfig(await (await fetch('../config_private.beispiel.json')).json());
   check(!vb.errors.length && !vb.warnings.length, 'Vorlage config_private.beispiel.json ist gültig', JSON.stringify([vb.errors, vb.warnings]));
   // Laden aus Drive (nur lesen), Vorrang: lokale Werte der Einrichtung vor der privaten Konfiguration

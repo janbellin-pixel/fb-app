@@ -8,7 +8,7 @@
 //   • als kleine Datei im EIGENEN Google Drive des Mitglieds (Inhaber und Zeitstempel setzt Google,
 //     das kann niemand fälschen) – lesbar nur für das Mitglied und die Datenschutz-Verantwortlichen,
 //   • gesammelt in einer vertraulichen Tabelle, die das Konto der Verantwortlichen führt.
-import { config, extraLinks, dsReaderInfo } from '../config.js';
+import { config, extraLinks, dsReaderInfo, adminEmails } from '../config.js';
 import { html } from '../html.js';
 
 const list = (v) => (Array.isArray(v) ? v : String(v || '').split(/[\s,;]+/))
@@ -36,10 +36,10 @@ export function angabenVollstaendig() {
   return ds.vereinGesetzt && !!ds.anschrift && !!ds.email;
 }
 
-/** Wer die Einwilligungen einsehen darf (ohne mich selbst): eingetragene Empfänger, sonst die Admins */
+/** Wer die Einwilligungen einsehen darf (ohne mich selbst): eingetragene Empfänger, sonst die Admins (auch aus den Admin-Gruppen, E72) */
 export function consentRecipients(myEmail = '') {
   const ds = dsConfig();
-  const base = ds.empfaenger.length ? ds.empfaenger : list(config.admins);
+  const base = ds.empfaenger.length ? ds.empfaenger : adminEmails();
   const me = String(myEmail).toLowerCase();
   return [...new Set(base)].filter((e) => e && e !== me);
 }
@@ -47,7 +47,7 @@ export function consentRecipients(myEmail = '') {
 export function isConsentManager(email) {
   const e = String(email || '').toLowerCase();
   const ds = dsConfig();
-  return list(config.admins).includes(e) || ds.empfaenger.includes(e);
+  return adminEmails().includes(e) || ds.empfaenger.includes(e);
 }
 
 /* ------------------------------------------------------------------ Einwilligungen */
@@ -223,7 +223,7 @@ export function erklaerung() {
         <li>Das Adressverzeichnis ist nur für Mitglieder und nur zum Lesen da.</li>
         <li>Chat-Nachrichten sehen die Mitglieder des jeweiligen Chat-Raums.</li>
         <li>Deine Einwilligungen sehen nur du und die für den Datenschutz Verantwortlichen der Verbindung.</li>
-        <li>Ob du Papierpost abbestellt hast, sehen nur du und die Admins der App.</li>
+        <li>Ob du Papierpost abbestellt hast, sehen nur du und die Admins der App. Admins sind die Vorstände und die für die App Verantwortlichen.</li>
         <li>Deine Push-Anmeldung und wem du zuletzt aus der App geschrieben hast (ohne Inhalt) sieht nur das Konto der Verbindung, das die Mitteilungen verschickt.</li>
       </ul>
       <p>Gemeinsame Daten kann in der App niemand verändern. Ändern kannst du nur deine eigenen Angaben.</p>`,

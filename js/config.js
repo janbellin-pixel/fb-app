@@ -21,6 +21,10 @@ const DEFAULTS = {
   admins: [],
   // Wer außer den Admins News in der App schreiben darf (E-Mail-Adressen)
   redaktion: [],
+  // Google-Gruppen, deren Mitglieder wie Admins behandelt werden, z. B. die Vorstände (E72). Die App kann Gruppen
+  // nicht selbst auslesen: „mitglieder“ (je Gruppe die Konten) und „stand“ trägt apps-script/Vorstand.gs ein.
+  // „ehemalige“ (Konto → Zeitpunkt des Ausscheidens) trägt das Skript ebenfalls ein: Ihre früheren News bleiben stehen.
+  adminGruppen: { adressen: [], mitglieder: {}, ehemalige: {}, stand: '' },
   appUrl: '',
   kalenderId: '',
   tabellen: { adressen: '', news: '', einwilligungen: '' },
@@ -183,18 +187,62 @@ export function eventLink(eventId) {
 
 export const isGoogleConfigured = () => !!(config.googleClientId || '').trim();
 
-export function isAdminEmail(email) {
-  const list = (config.admins || []).map((e) => String(e).toLowerCase().trim()).filter(Boolean);
-  // vor der Einrichtung darf man einrichten, danach nur die Admins – mit privater Konfiguration (E43) stehen sie dort
-  if (!list.length) return !isConfigured() && !String(config.privateConfigId || '').trim();
-  return list.includes(String(email || '').toLowerCase());
+const emailList = (v) => (Array.isArray(v) ? v : []).map((e) => String(e).toLowerCase().trim()).filter(Boolean);
+
+/**
+ * Konten aus den Admin-Gruppen (E72): nur Gruppen, die unter adminGruppen.adressen stehen, und – ist eine
+ * Workspace-Domain eingetragen – nur Konten dieser Domain. Die Listen pflegt apps-script/Vorstand.gs.
+ */
+export function adminGruppenMitglieder(g = config.adminGruppen) {
+  const domain = String(config.workspaceDomain || '').toLowerCase().trim();
+  const mitglieder = isObj(g?.mitglieder) ? Object.entries(g.mitglieder).map(([k, v]) => [String(k).toLowerCase().trim(), v]) : [];
+  const out = [];
+  for (const adresse of emailList(g?.adressen)) {
+    for (const [k, v] of mitglieder) {
+      if (k !== adresse) continue;
+      for (const e of emailList(v)) if (!domain || e.endsWith(`@${domain}`)) out.push(e);
+    }
+  }
+  return [...new Set(out)];
 }
 
-/** Darf dieses Konto News in der App schreiben? Admins und die Redaktion (config.redaktion) */
+/** Stand der Admin-Gruppen (E72) für die Einrichtung: eingetragene Gruppen, je Gruppe die Zahl der Konten, letzter Abgleich */
+export function adminGruppenStatus(g = config.adminGruppen) {
+  const adressen = [...new Set(emailList(g?.adressen))];
+  const jeGruppe = adressen.map((adresse) => ({ adresse, konten: adminGruppenMitglieder({ adressen: [adresse], mitglieder: g?.mitglieder }).length }));
+  const t = Date.parse(String(g?.stand || ''));
+  return { adressen, jeGruppe, konten: adminGruppenMitglieder(g).length, stand: Number.isFinite(t) ? new Date(t) : null };
+}
+
+/** Alle Admins: die eingetragenen (config.admins) und die Mitglieder der Admin-Gruppen (E72) */
+export const adminEmails = () => [...new Set([...emailList(config.admins), ...adminGruppenMitglieder()])];
+
+export function isAdminEmail(email) {
+  const list = emailList(config.admins);
+  // vor der Einrichtung darf man einrichten, danach nur die Admins – mit privater Konfiguration (E43) stehen sie dort
+  if (!list.length) return !isConfigured() && !String(config.privateConfigId || '').trim();
+  return adminEmails().includes(String(email || '').toLowerCase().trim());
+}
+
+/**
+ * News eines ausgeschiedenen Mitglieds einer Admin-Gruppe (E72) bleiben stehen, wenn sie vor dem Ausscheiden
+ * angelegt und seither nicht geändert wurden. Neue oder später geänderte News zählen nicht mehr.
+ */
+export function warNewsAutor(email, { createdTime, modifiedTime } = {}) {
+  const e = String(email || '').toLowerCase().trim();
+  const domain = String(config.workspaceDomain || '').toLowerCase().trim();
+  const eh = config.adminGruppen?.ehemalige;
+  if (!e || !isObj(eh) || (domain && !e.endsWith(`@${domain}`))) return false;
+  const bis = Date.parse(String(Object.entries(eh).find(([k]) => String(k).toLowerCase().trim() === e)?.[1] || ''));
+  const angelegt = Date.parse(String(createdTime || ''));
+  const geaendert = Date.parse(String(modifiedTime || createdTime || ''));
+  return Number.isFinite(bis) && Number.isFinite(angelegt) && Number.isFinite(geaendert) && angelegt <= bis && geaendert <= bis;
+}
+
+/** Darf dieses Konto News in der App schreiben? Admins (auch aus den Admin-Gruppen) und die Redaktion (config.redaktion) */
 export function isNewsAuthorEmail(email) {
   const e = String(email || '').toLowerCase().trim();
-  const list = [...(config.admins || []), ...(config.redaktion || [])].map((x) => String(x).toLowerCase().trim()).filter(Boolean);
-  return !!e && list.includes(e);
+  return !!e && [...adminEmails(), ...emailList(config.redaktion)].includes(e);
 }
 
 /** Sind alle Datenquellen eingetragen? */
@@ -279,7 +327,7 @@ window.FB_CONFIG = ${JSON.stringify(obj, null, 2)};
 }
 
 /** Schlüssel, die die Einrichtung in die private Konfiguration schreibt (dazu bleiben eigene Zusatzeinstellungen erhalten) */
-export const PRIVATE_WRITE_KEYS = ['mitgliederGruppe', 'admins', 'redaktion', 'appUrl', 'kalenderId', 'tabellen', 'adressenBlatt',
+export const PRIVATE_WRITE_KEYS = ['mitgliederGruppe', 'admins', 'adminGruppen', 'redaktion', 'appUrl', 'kalenderId', 'tabellen', 'adressenBlatt',
   'zeitungOrdnerId', 'liedermappeOrdnerId', 'dsZeitungOrdnerId', 'galerieOrdnerId', 'galerieUploadOrdnerId', 'chat', 'forum', 'profilBearbeiten', 'links',
   'gruppen', 'adressaenderung', 'zugangsdaten', 'vorstand', 'push', 'testMitglieder', 'ausgeblendeteKonten'];
 
