@@ -297,7 +297,7 @@ Admins sind die Konten unter `admins` und die Mitglieder der Google-Gruppen unte
 
 ## 15. Offene Punkte und bekannte Grenzen
 
-- **Gruppen mit Admin-Rechten (E72):** `Vorstand.gs` ist mit nachgebauten Diensten geprüft, nicht in echtem Apps Script gelaufen – nach dem Einrichten im Ausführungsprotokoll und in „Verbindung prüfen“ nachsehen. Ohne das Skript wirken die eingetragenen Gruppen nicht. Zeitstempel einer Datei kann ihr Eigentümer über die API setzen (News Ausgeschiedener, siehe E72).
+- **Gruppen mit Admin-Rechten (E72):** `Vorstand.gs` läuft seit 2026-12-30 im echten Apps Script und hat die Mitglieder beider Gruppen eingetragen (Datei und ID unverändert, übrige Einstellungen unberührt). Noch nicht beobachtet: ein Vorstandswechsel (Vermerk unter `ehemalige`) und eine Störung beim Lesen einer Gruppe – beides ist nur mit nachgebauten Diensten geprüft. Ohne das Skript wirken die eingetragenen Gruppen nicht. Zeitstempel einer Datei kann ihr Eigentümer über die API setzen (News Ausgeschiedener, siehe E72).
 
 - **Online-Reader (E71):** Der Reader nimmt das mitgeschickte Passwort an (in der Live-App bestätigt am 2026-12-15). Das hängt von dessen Betreiber ab und kann sich ändern; die Rückfallebene (Passwort sichtbar und in der Zwischenablage) bleibt. Neue Ausgaben trägt ein Admin von Hand in `dsReader.ausgaben` ein.
 
